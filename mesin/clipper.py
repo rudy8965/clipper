@@ -578,12 +578,18 @@ def main_yourdudh(arg, gaya: dict, video: Path):
     hasil.mkdir(parents=True, exist_ok=True)
     nama = arg.nama or video.stem
     daftar = []
+    print("PROGRES 0 Mencari letak kamera reaksi", flush=True)
+    kamera = segmen.cari_kamera(video, seg)
+    if kamera:
+        print(f"Jendela kamera reaksi: x {kamera[0]} y {kamera[1]} ukuran {kamera[2]}x{kamera[3]}")
+    else:
+        print("Jendela kamera tidak ketemu, pakai tata letak bawaan")
     print(f"{len(calon)} meme siap dijadikan klip")
     for n, (i, s) in enumerate(calon, 1):
         print(f"PROGRES {int(100 * (n - 1) / max(len(calon), 1))} Membuat klip {n} dari {len(calon)}", flush=True)
         lanjut = seg[i + 1] if i + 1 < len(seg) else None
         r = segmen.rencana_klip(video, s, lanjut, gaya, W, H, arg.maksimal, float(g.get("akhir_wajah", 1.8)),
-                                float(g.get("reaksi_maks", 0)))
+                                float(g.get("reaksi_maks", 0)), kamera)
         keluar = hasil / f"{nama}_klip{n:02d}.mp4"
         print(f"Klip {n} dari {len(calon)}: meme {ke_jam(r['a'])} - {ke_jam(r['b'])}" + (" + close-up wajah" if "tutup" in r else ""))
         segmen.render_klip(video, r, keluar)

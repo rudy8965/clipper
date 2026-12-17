@@ -109,7 +109,8 @@ def kotak_meme(video: Path, a: float, b: float, kamera: tuple) -> tuple[int, int
     return int(x0 * f), int(y0 * f), int((x1 - x0) * f), int((y1 - y0) * f)
 
 
-def wajah_di(video: Path, a: float, b: float, kotak: tuple[int, int, int, int]) -> tuple[float, float, float] | None:
+def wajah_di(video: Path, a: float, b: float, kotak: tuple[int, int, int, int],
+             bingkai: list | None = None) -> tuple[float, float, float] | None:
     """Pusat dan lebar wajah (piksel) di dalam kotak (x, y, w, h)."""
     import cv2
     from clipper import detektor_wajah
@@ -117,8 +118,7 @@ def wajah_di(video: Path, a: float, b: float, kotak: tuple[int, int, int, int]) 
     f0 = _faktor(video)
     x, y, w, h = (int(v / f0) for v in kotak)  # ke koordinat bingkai analisis
     hasil = []
-    for t in np.linspace(a + 0.2, b - 0.2, 8):
-        f = _bingkai(video, float(t))
+    for f in (bingkai if bingkai is not None else [_bingkai(video, float(t)) for t in np.linspace(a + 0.2, b - 0.2, 8)]):
         if f is None:
             continue
         g = cv2.cvtColor(f[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY)
@@ -144,24 +144,67 @@ def _potong_rasio(cx, cy, w, h, rasio, batas):
     return int(x) // 2 * 2, int(y) // 2 * 2, int(w2) // 2 * 2, int(h2) // 2 * 2
 
 
+def bingkai_bagian(video: Path, a: float, b: float, n: int = 8) -> list:
+    return [f for t in np.linspace(a + 0.3, b - 0.3, n) if (f := _bingkai(video, float(t))) is not None]
+
+
+def cari_kamera(video: Path, seg: list[dict]) -> tuple[int, int, int, int] | None:
+    """Jendela kamera reaksi (x, y, w, h piksel sumber) dari bingkai semua bagian meme, atau None."""
+    import tata
+    meme = [s for s in seg if s["jenis"] == "meme" and s["b"] - s["a"] > 1.0]
+    if not meme:
+        return None
+    per = max(2, min(6, 30 // len(meme)))
+    if len(meme) > 12:  # video panjang: cukup 12 bagian yang tersebar
+        meme = [meme[int(i)] for i in np.linspace(0, len(meme) - 1, 12)]
+    fr = [f for s in meme for f in bingkai_bagian(video, s["a"], s["b"], per)]
+    wj = tata.wajah_tetap(fr)
+    if not wj:
+        return None
+    k = tata.jendela_kamera(fr, wj)
+    if not k:
+        return None
+    x0, y0, x1, y1 = tata.ciut(k, 2)
+    f = _faktor(video)
+    return int(x0 * f), int(y0 * f), int((x1 - x0) * f), int((y1 - y0) * f)
+
+
+def cari_meme(video: Path, fr: list, kamera: tuple | None) -> tuple[int, int, int, int] | None:
+    """Kotak meme (x, y, w, h piksel sumber) satu bagian, atau None."""
+    import tata
+    f = _faktor(video)
+    kam = None
+    if kamera:
+        x, y, w, h = (v / f for v in kamera)
+        kam = (int(x), int(y), int(x + w), int(y + h))
+    m = tata.kotak_meme(fr, kam)
+    if not m:
+        return None
+    x0, y0, x1, y1 = tata.ciut(tata.buang_bingkai(fr, tata.ciut(m, 1)), 1)
+    return int(x0 * f), int(y0 * f), int((x1 - x0) * f), int((y1 - y0) * f)
+
+
 def rencana_klip(video: Path, seg_meme: dict, seg_lanjut: dict | None, gaya: dict, W: int, H: int,
-                 maks: float, tutup: float, tutup_maks: float = 0) -> dict:
+                 maks: float, tutup: float, tutup_maks: float = 0, kamera: tuple | None = None) -> dict:
     g = gaya["tata_reaksi"]
     kam = g.get("kamera_sumber", [0.0, 0.537, 0.403, 0.463])
-    kb = (int(kam[0] * W), int(kam[1] * H), int(kam[2] * W), int(kam[3] * H))
+    kb = kamera or (int(kam[0] * W), int(kam[1] * H), int(kam[2] * W), int(kam[3] * H))
     a, b = seg_meme["a"], min(seg_meme["b"], seg_meme["a"] + maks)
     if seg_lanjut is None or seg_lanjut["jenis"] != "penuh":
         b -= 0.05  # berhenti tepat sebelum pergantian
     atas = int(TINGGI * g["tinggi_kamera"]) // 2 * 2
     bawah = TINGGI - atas
-    wj = wajah_di(video, a, b, kb)
+    fr = bingkai_bagian(video, a, b)
+    wj = wajah_di(video, a, b, kb, fr)
     cx, cy = (wj[0], wj[1] + wj[2] * 0.4) if wj else (kb[0] + kb[2] / 2, kb[1] + kb[3] / 2)
     kam_crop = _potong_rasio(cx, cy, 0, 0, LEBAR / atas, kb)
-    mb = kotak_meme(video, a, b, kam)
+    mb = (cari_meme(video, fr, kamera) if kamera else None) or kotak_meme(video, a, b, kam)
     isi_crop = _potong_rasio(mb[0] + mb[2] / 2, mb[1] + mb[3] / 2, 0, 0, LEBAR / bawah, mb)
-    # meme yang jauh lebih lebar dari panel tidak dipotong (teks di dalamnya bisa terpotong):
-    # tampil utuh selebar layar dengan latar buram dari meme itu sendiri
-    utuh = (mb[2] / mb[3]) > (LEBAR / bawah) * g.get("batas_potong_meme", 1.12)
+    # meme yang bentuknya jauh dari panel tidak dipotong (isi dan teksnya bisa hilang, gambar
+    # jadi terlalu besar dan buram): tampil utuh dengan latar buram dari meme itu sendiri
+    rasio, panel = mb[2] / mb[3], LEBAR / bawah
+    batas = g.get("batas_potong_meme", 1.12)
+    utuh = rasio > panel * batas or rasio < panel / g.get("batas_potong_meme_tegak", 1.25)
     r = {"a": a, "b": b, "atas": atas, "bawah": bawah, "kamera": kam_crop, "isi": isi_crop, "kotak_meme": mb,
          "isi_utuh": utuh}
     if seg_lanjut and seg_lanjut["jenis"] == "penuh" and tutup > 0:
@@ -170,7 +213,7 @@ def rencana_klip(video: Path, seg_meme: dict, seg_lanjut: dict | None, gaya: dic
         tb = seg_lanjut["b"] - 0.05
         if tutup_maks and tb - ta > tutup_maks:
             tb = ta + tutup_maks
-        wj2 = wajah_di(video, ta, tb, (0, 0, W, H))
+        wj2 = wajah_di(video, ta, tb, (0, 0, W, H), bingkai_bagian(video, ta, tb, 6))
         if wj2:
             r["tutup"] = (ta, tb, _potong_rasio(wj2[0], wj2[1] + wj2[2] * 0.6, wj2[2] * 3.2, 0, LEBAR / TINGGI, (0, 0, W, H)))
         else:
