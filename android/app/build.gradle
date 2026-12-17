@@ -1,0 +1,80 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+def nomor = (System.getenv("VERSION_CODE") ?: "1") as Integer
+def kunci = System.getenv("CLIPPER_KEYSTORE")
+
+android {
+    namespace 'id.clipper.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "id.clipper.app"
+        minSdk 26
+        targetSdk 34
+        versionCode nomor
+        versionName "0.1.${nomor}"
+        ndk {
+            // HP Android sekarang hampir semua arm64
+            abiFilters "arm64-v8a"
+        }
+    }
+
+    signingConfigs {
+        rilis {
+            if (kunci) {
+                storeFile file(kunci)
+                storePassword System.getenv("CLIPPER_KEY_PASS")
+                keyAlias "clipper"
+                keyPassword System.getenv("CLIPPER_KEY_PASS")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig kunci ? signingConfigs.rilis : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            // biner python/ffmpeg dari youtubedl-android harus diekstrak supaya bisa dijalankan
+            useLegacyPackaging true
+            pickFirsts += ['**/libc++_shared.so']
+        }
+        resources {
+            excludes += ['META-INF/*.kotlin_module', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*']
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version "3.8"
+        pip {
+            install "numpy"
+            install "opencv-python"
+        }
+    }
+    sourceSets {
+        main {
+            // mesin clipper yang sama dengan versi komputer
+            srcDir "../../mesin"
+        }
+    }
+}
+
+dependencies {
+    implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"
+    implementation "io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:1.9.24"
+}

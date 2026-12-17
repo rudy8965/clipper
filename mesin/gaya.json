@@ -1,0 +1,52 @@
+{
+  "nama": "Yourdudh (@ydonly2.0 / @yourdudhy): kamera reaksi atas 26%, meme penuh di bawah, tanpa subtitle dan judul, ditutup close-up wajah",
+  "tata": "yourdudh",
+  "tata_reaksi": {
+    "tinggi_kamera": 0.26,
+    "lebar_kamera_x_wajah": 5.0,
+    "geser_wajah_y": 0.6,
+    "garis": 0,
+    "warna_garis": "white",
+    "akhir_wajah": 1.8,
+    "kamera_sumber": [
+      0.0,
+      0.537,
+      0.403,
+      0.463
+    ],
+    "meme_minimal": 5,
+    "batas_potong_meme": 1.12
+  },
+  "tata_blur": {
+    "lebar_tengah": 1.0
+  },
+  "subtitle": {
+    "aktif": false,
+    "font": "Inter Black",
+    "ukuran": 96,
+    "warna": "#FFFFFF",
+    "warna_sorot": "#FFE14D",
+    "warna_garis": "#000000",
+    "tebal_garis": 7,
+    "bayangan": 2,
+    "posisi_y": 0.62,
+    "maks_kata": 3,
+    "maks_huruf": 18,
+    "kapital": true,
+    "sorot_per_kata": true,
+    "pop": true
+  },
+  "judul": {
+    "font": "Inter Black",
+    "ukuran": 62,
+    "warna": "#000000",
+    "warna_kotak": "#FFFFFF",
+    "kotak": true,
+    "tebal_garis": 14,
+    "kapital": true,
+    "jarak_atas": 520,
+    "sepanjang_klip": true,
+    "lama": 4
+  },
+  "keterangan": "#yourdudh #yourdudhreaction #reaction #videolucungakak #fyp2026"
+}

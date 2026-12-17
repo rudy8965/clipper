@@ -1,0 +1,59 @@
+name: APK Android
+
+on:
+  push:
+    paths:
+      - "android/**"
+      - "mesin/**"
+      - ".github/workflows/apk.yml"
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Chaquopy butuh Python dengan versi yang sama (3.8) saat merakit
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
+
+      - name: Kunci tanda tangan
+        env:
+          KS: ${{ secrets.CLIPPER_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/clipper.jks"
+            echo "CLIPPER_KEYSTORE=$RUNNER_TEMP/clipper.jks" >> "$GITHUB_ENV"
+          else
+            echo "Tanpa kunci rilis: APK ditandatangani kunci debug."
+          fi
+
+      - name: Rakit APK
+        env:
+          CLIPPER_KEY_PASS: ${{ secrets.CLIPPER_KEY_PASS }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle -p android assembleRelease --stacktrace
+
+      - name: Beri nama
+        run: |
+          mkdir -p keluar
+          cp android/app/build/outputs/apk/release/*.apk "keluar/clipper-0.1.${{ github.run_number }}.apk"
+          ls -la keluar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clipper-apk
+          path: keluar/*.apk
+          retention-days: 30
