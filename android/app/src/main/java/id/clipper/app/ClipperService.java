@@ -64,6 +64,7 @@ public class ClipperService extends Service {
     private static final Handler UTAMA = new Handler(Looper.getMainLooper());
 
     private PowerManager.WakeLock kunci;
+    static volatile ClipperService aktif;
 
     static synchronized String log() {
         return LOG.toString();
@@ -99,6 +100,7 @@ public class ClipperService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null || jalan) return START_NOT_STICKY;
         jalan = true;
+        aktif = this;
         klip = new ArrayList<>();
         synchronized (ClipperService.class) {
             LOG.setLength(0);
@@ -130,6 +132,7 @@ public class ClipperService extends Service {
             if (pesan.length() > 600) pesan = pesan.substring(pesan.length() - 600);
             akhir = "Gagal: " + pesan.trim();
         }
+        aktif = null;
         status = akhir;
         persen = -1;
         jalan = false;
@@ -155,7 +158,9 @@ public class ClipperService extends Service {
             perbaruiYtDlp(ctx);
             setStatus("Mengunduh video…", 0);
             YoutubeDLRequest r = new YoutubeDLRequest(link);
-            r.addOption("-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/bv*[height<=720]+ba/b[height<=720]/b");
+            // 1080p, utamakan H.264 (avc1) yang ringan diurai HP, lalu VP9, baru format lain
+            r.addOption("-f", "bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080][vcodec^=vp9]+ba"
+                    + "/bv*[height<=1080]+ba/b[height<=1080]/b");
             r.addOption("--merge-output-format", "mp4");
             r.addOption("--no-playlist");
             r.addOption("-o", unduhan.getAbsolutePath() + "/sumber.%(ext)s");
@@ -207,11 +212,19 @@ public class ClipperService extends Service {
     /** Dipanggil dari Python untuk setiap baris tulisan mesin. */
     public static class Penulis {
         public void baris(String s) {
-            tulis(s);
-            if (s.startsWith("Klip ")) {
-                status = "Membuat " + s.split(":")[0].toLowerCase(Locale.ROOT) + "…";
-                kabari();
+            if (s.startsWith("PROGRES ")) {  // "PROGRES <persen> <teks>" dari mesin
+                String[] b = s.split(" ", 3);
+                try {
+                    int pr = Math.max(0, Math.min(100, Integer.parseInt(b[1].trim())));
+                    String teks = b.length > 2 ? b[2] : "Memproses";
+                    ClipperService sv = aktif;
+                    if (sv != null) sv.setStatus(teks + "… " + pr + "%", pr);
+                    else { status = teks + "… " + pr + "%"; persen = pr; kabari(); }
+                } catch (NumberFormatException ignored) {
+                }
+                return;
             }
+            tulis(s);
         }
     }
 

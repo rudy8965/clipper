@@ -578,12 +578,14 @@ def main_yourdudh(arg, gaya: dict, video: Path):
     hasil.mkdir(parents=True, exist_ok=True)
     nama = arg.nama or video.stem
     daftar = []
+    print(f"{len(calon)} meme siap dijadikan klip")
     for n, (i, s) in enumerate(calon, 1):
+        print(f"PROGRES {int(100 * (n - 1) / max(len(calon), 1))} Membuat klip {n} dari {len(calon)}", flush=True)
         lanjut = seg[i + 1] if i + 1 < len(seg) else None
         r = segmen.rencana_klip(video, s, lanjut, gaya, W, H, arg.maksimal, float(g.get("akhir_wajah", 1.8)),
                                 float(g.get("reaksi_maks", 0)))
         keluar = hasil / f"{nama}_klip{n:02d}.mp4"
-        print(f"Klip {n}: meme {ke_jam(r['a'])} - {ke_jam(r['b'])}" + (" + close-up wajah" if "tutup" in r else ""))
+        print(f"Klip {n} dari {len(calon)}: meme {ke_jam(r['a'])} - {ke_jam(r['b'])}" + (" + close-up wajah" if "tutup" in r else ""))
         segmen.render_klip(video, r, keluar)
         daftar.append({"klip": keluar.name, "mulai": round(r["a"], 2), "selesai": round(r["b"], 2),
                        "tutup_wajah": [round(x, 2) for x in r["tutup"][:2]] if "tutup" in r else None,

@@ -36,22 +36,40 @@ def _tepi(f) -> np.ndarray:
     return np.abs(cv2.Laplacian(g, cv2.CV_64F))
 
 
-def jenis_bingkai(f, ambang: float = 2.2) -> str:
+AMBANG_PENUH = 2.2
+
+
+def nilai_penuh(f, sudah_dipotong: bool = False) -> float:
+    """Kepadatan tepi di kiri atas: latar buram (meme) rendah, kamera penuh tinggi."""
+    import cv2
+    H, W = f.shape[:2]
+    if not sudah_dipotong:
+        f = f[: int(.45 * H), : int(.35 * W)]
+    g = cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_BGR2GRAY)
+    return float(np.abs(cv2.Laplacian(g, cv2.CV_64F)).mean())
+
+
+def jenis_bingkai(f, ambang: float = AMBANG_PENUH) -> str:
     """Latar sumber saat bagian meme itu buram (tepi sedikit) di kiri atas; saat kamera penuh, detail."""
-    e = _tepi(f)
-    H, W = e.shape
-    return "penuh" if e[: int(.45 * H), : int(.35 * W)].mean() > ambang else "meme"
+    return "penuh" if nilai_penuh(f) > ambang else "meme"
 
 
 def pecah_segmen(video: Path, durasi_total: float, ambang_cut: float = 0.2) -> list[dict]:
-    from clipper import potongan_adegan  # noqa
-    cut = [0.0] + [c for c in potongan_adegan(video, ambang_cut) if c > 0.3] + [durasi_total]
+    """Pisah video jadi bagian "meme" dan "penuh" dengan satu kali baca video (lihat analisis.py)."""
+    from analisis import baca_sekali
+    from clipper import ukuran, LEBAR_ANALISIS
+    potong, waktu, nilai = baca_sekali(video, durasi_total, ukuran(video),
+                                       lambda f: nilai_penuh(f, True), ambang_cut,
+                                       lebar=LEBAR_ANALISIS)
+    cut = [0.0] + [c for c in potong if c > 0.3] + [durasi_total]
     seg = []
     for a, b in zip(cut[:-1], cut[1:]):
         if b - a < 0.6:
             continue
-        jenis = [jenis_bingkai(f) for t in np.linspace(a + 0.2, b - 0.2, 3)
-                 if (f := _bingkai(video, float(t))) is not None]
+        pilih = nilai[(waktu >= a + 0.2) & (waktu <= b - 0.2)] if len(waktu) else nilai
+        if len(pilih) == 0 and len(waktu):
+            pilih = nilai[[int(np.argmin(np.abs(waktu - (a + b) / 2)))]]
+        jenis = ["penuh" if v > AMBANG_PENUH else "meme" for v in pilih]
         j = max(set(jenis), key=jenis.count) if jenis else "meme"
         if seg and seg[-1]["jenis"] == j:
             seg[-1]["b"] = b
