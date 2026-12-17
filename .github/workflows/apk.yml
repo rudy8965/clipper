@@ -8,6 +8,9 @@ on:
       - ".github/workflows/apk.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-22.04
@@ -49,7 +52,7 @@ jobs:
       - name: Beri nama
         run: |
           mkdir -p keluar
-          cp android/app/build/outputs/apk/release/*.apk "keluar/clipper-0.1.${{ github.run_number }}.apk"
+          cp android/app/build/outputs/apk/release/*.apk keluar/clipper.apk
           ls -la keluar
 
       - uses: actions/upload-artifact@v4
@@ -57,3 +60,13 @@ jobs:
           name: clipper-apk
           path: keluar/*.apk
           retention-days: 30
+
+      # Rilis uji: APK bisa diunduh langsung dari HP tanpa login GitHub
+      - name: Terbitkan APK uji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-uji -y --cleanup-tag || true
+          gh release create apk-uji keluar/clipper.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Clipper uji 0.1.${{ github.run_number }}" \
+            --notes "APK uji dari branch ${GITHUB_REF_NAME}. Pasang manual (izinkan instal dari sumber tidak dikenal)."
