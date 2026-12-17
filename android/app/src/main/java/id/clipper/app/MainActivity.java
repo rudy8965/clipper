@@ -60,7 +60,7 @@ public class MainActivity extends Activity implements ClipperService.Pendengar {
 
     private LinearLayout kartuKemajuan, kartuHasil;
     private final List<TextView> pilLangkah = new ArrayList<>();
-    private TextView persen, status, judulHasil, isiHasil, tombolLog, log;
+    private TextView persen, status, judulHasil, isiHasil, tombolLog, log, sudahMasuk;
     private ProgressBar bar;
 
     @Override
@@ -190,6 +190,12 @@ public class MainActivity extends Activity implements ClipperService.Pendengar {
         bar.setIndeterminateTintList(ColorStateList.valueOf(AKSEN));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(GARIS));
         kartuKemajuan.addView(bar, jarakTinggi(dp(14), dp(10)));
+        sudahMasuk = teks("", 14, true, HIJAU);
+        sudahMasuk.setBackground(bulat(Color.parseColor("#1F2A24"), 14, 0));
+        sudahMasuk.setPadding(dp(14), dp(12), dp(14), dp(12));
+        sudahMasuk.setOnClickListener(v -> bukaKlip(true));
+        sudahMasuk.setVisibility(View.GONE);
+        kartuKemajuan.addView(sudahMasuk, jarak(dp(14)));
         TextView ket = teks("Boleh pindah ke aplikasi lain, prosesnya tetap jalan di notifikasi.", 12, false, SAMAR);
         kartuKemajuan.addView(ket, jarak(dp(10)));
         akar.addView(kartuKemajuan, jarak(dp(14)));
@@ -205,7 +211,7 @@ public class MainActivity extends Activity implements ClipperService.Pendengar {
         kartuHasil.addView(bagikan, jarakTinggi(dp(16), dp(54)));
         LinearLayout barisHasil = baris();
         TextView buka = tombolGaris("Buka klip");
-        buka.setOnClickListener(v -> bukaKlip());
+        buka.setOnClickListener(v -> bukaKlip(false));
         barisHasil.addView(buka, new LinearLayout.LayoutParams(0, dp(48), 1f));
         TextView salin = tombolGaris("Salin hashtag");
         salin.setOnClickListener(v -> {
@@ -374,6 +380,7 @@ public class MainActivity extends Activity implements ClipperService.Pendengar {
         startForegroundService(i);
         ClipperService.status = "Memulai…";
         ClipperService.persen = -1;
+        ClipperService.klip = new ArrayList<>();
         berubah();
         kartuKemajuan.setVisibility(View.VISIBLE);
     }
@@ -396,10 +403,10 @@ public class MainActivity extends Activity implements ClipperService.Pendengar {
         startActivity(Intent.createChooser(i, "Bagikan klip"));
     }
 
-    private void bukaKlip() {
+    private void bukaKlip(boolean terbaru) {
         List<Uri> k = klipTersimpan();
         if (k == null) return;
-        Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(k.get(0), "video/mp4")
+        Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(k.get(terbaru ? k.size() - 1 : 0), "video/mp4")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             startActivity(i);
@@ -473,6 +480,11 @@ public class MainActivity extends Activity implements ClipperService.Pendengar {
             status.setText(gagal ? s : bersih);
             status.setTextColor(gagal ? MERAH : REDUP);
             bar.setVisibility(gagal ? View.GONE : View.VISIBLE);
+            List<Uri> sudah = klipTersimpan();
+            sudahMasuk.setVisibility(sudah != null ? View.VISIBLE : View.GONE);
+            if (sudah != null) {
+                sudahMasuk.setText("✓ " + sudah.size() + " klip sudah masuk galeri  ·  Lihat yang terbaru");
+            }
             bar.setIndeterminate(p < 0);
             if (p >= 0) bar.setProgress(p);
         }

@@ -587,6 +587,7 @@ def main_yourdudh(arg, gaya: dict, video: Path):
         keluar = hasil / f"{nama}_klip{n:02d}.mp4"
         print(f"Klip {n} dari {len(calon)}: meme {ke_jam(r['a'])} - {ke_jam(r['b'])}" + (" + close-up wajah" if "tutup" in r else ""))
         segmen.render_klip(video, r, keluar)
+        print(f"KLIP_JADI {keluar}", flush=True)  # aplikasi Android langsung menyimpannya ke galeri
         daftar.append({"klip": keluar.name, "mulai": round(r["a"], 2), "selesai": round(r["b"], 2),
                        "tutup_wajah": [round(x, 2) for x in r["tutup"][:2]] if "tutup" in r else None,
                        "keterangan": gaya.get("keterangan", "")})

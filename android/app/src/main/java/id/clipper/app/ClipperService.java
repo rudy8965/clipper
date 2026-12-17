@@ -64,6 +64,8 @@ public class ClipperService extends Service {
     private static final Handler UTAMA = new Handler(Looper.getMainLooper());
 
     private PowerManager.WakeLock kunci;
+    private String cap = "";
+    private final java.util.Set<String> sudahDisimpan = new java.util.HashSet<>();
     static volatile ClipperService aktif;
 
     static synchronized String log() {
@@ -148,6 +150,10 @@ public class ClipperService extends Service {
         File unduhan = bersihkan(new File(getCacheDir(), "unduhan"));
         File kerja = bersihkan(new File(getCacheDir(), "kerja"));
         File hasil = bersihkan(new File(getCacheDir(), "hasil"));
+        cap = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+        synchronized (this) {
+            sudahDisimpan.clear();
+        }
 
         setStatus("Menyiapkan mesin (pertama kali agak lama)…", -1);
         YoutubeDL.getInstance().init(ctx);
@@ -192,26 +198,50 @@ public class ClipperService extends Service {
                 kerja.getAbsolutePath(), jumlah, ffmpeg, ld, new Penulis()).toString();
         if (!galat.isEmpty()) throw new Exception(galat);
 
+        // klip biasanya sudah masuk galeri satu per satu saat jadi; simpan yang tersisa
         File[] mp4 = hasil.listFiles((d, n) -> n.endsWith(".mp4"));
-        if (mp4 == null || mp4.length == 0) {
-            return "Selesai, tapi tidak ada meme yang ditemukan di video ini.";
+        if (mp4 != null && mp4.length > 0) {
+            Arrays.sort(mp4);
+            setStatus("Menyimpan ke galeri…", -1);
+            for (File f : mp4) simpanSatu(f);
         }
-        Arrays.sort(mp4);
-        setStatus("Menyimpan ke galeri…", -1);
-        String cap = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-        List<Uri> tersimpan = new ArrayList<>();
-        for (int i = 0; i < mp4.length; i++) {
-            tersimpan.add(simpanKeGaleri(mp4[i], "clipper_" + cap + "_" + (i + 1) + ".mp4"));
-        }
-        klip = tersimpan;
         bersihkan(unduhan);
         bersihkan(kerja);
-        return "Selesai: " + mp4.length + " klip tersimpan di galeri (folder Movies/Clipper).";
+        bersihkan(hasil);
+        int n = klip.size();
+        if (n == 0) return "Selesai, tapi tidak ada meme yang ditemukan di video ini.";
+        return "Selesai: " + n + " klip tersimpan di galeri (folder Movies/Clipper).";
+    }
+
+    /** Simpan satu klip ke galeri begitu jadi, supaya bisa dilihat sebelum semua selesai. */
+    synchronized void simpanSatu(File f) throws Exception {
+        if (!f.exists() || sudahDisimpan.contains(f.getName())) return;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\.mp4$").matcher(f.getName());
+        String no = m.find() ? String.valueOf(Integer.parseInt(m.group(1))) : String.valueOf(klip.size() + 1);
+        Uri u = simpanKeGaleri(f, "clipper_" + cap + "_" + no + ".mp4");
+        sudahDisimpan.add(f.getName());
+        List<Uri> baru = new ArrayList<>(klip);
+        baru.add(u);
+        klip = baru;
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
+        kabari();
     }
 
     /** Dipanggil dari Python untuk setiap baris tulisan mesin. */
     public static class Penulis {
         public void baris(String s) {
+            if (s.startsWith("KLIP_JADI ")) {  // satu klip selesai dirender: langsung ke galeri
+                ClipperService sv = aktif;
+                if (sv != null) {
+                    try {
+                        sv.simpanSatu(new File(s.substring(10).trim()));
+                    } catch (Exception e) {
+                        tulis("Gagal menyimpan klip: " + e.getMessage());
+                    }
+                }
+                return;
+            }
             if (s.startsWith("PROGRES ")) {  // "PROGRES <persen> <teks>" dari mesin
                 String[] b = s.split(" ", 3);
                 try {
