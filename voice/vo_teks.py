@@ -1,0 +1,50 @@
+"""Membaca file narasi di voice/narasi/<judul>.txt.
+Baris pertama: "suara: <nama>" (abah, arga, bunda, jaka, rina, rindi).
+Sisanya: teks narasi. Baris kosong = jeda paragraf (lebih panjang).
+Baris yang diawali [nama] dibacakan suara itu, misalnya: [abah] "Oke. Semua cari."""
+import glob, os, re
+
+AKAR = os.path.dirname(os.path.abspath(__file__))
+SUARA = ["abah", "arga", "bunda", "jaka", "rina", "rindi"]
+
+def baca(path):
+    baris = open(path, encoding="utf-8").read().replace("\r", "").split("\n")
+    m = re.match(r"\s*suara\s*:\s*(\w+)", baris[0], re.I)
+    if not m or m.group(1).lower() not in SUARA:
+        raise SystemExit(f"{path}: baris pertama harus 'suara: <{'/'.join(SUARA)}>'")
+    suara = m.group(1).lower()
+    teks = "\n".join(baris[1:]).strip()
+    kalimat = []
+    for par in re.split(r"\n\s*\n", teks):
+        awal = bool(kalimat)
+        for baris in par.split("\n"):
+            baris = " ".join(baris.split())
+            if not baris:
+                continue
+            # [nama] di awal baris = baris ini dibacakan suara lain (dialog), dibaca utuh
+            t = re.match(r"\[(\w+)\]\s*(.*)", baris)
+            if t:
+                nama = t.group(1).lower()
+                if nama not in SUARA:
+                    raise SystemExit(f"{path}: suara [{nama}] tidak dikenal")
+                potong, s_baris = [t.group(2)], nama
+            else:
+                # pisah setelah . ! ? … bila kalimat berikutnya mulai dengan huruf besar/angka
+                potong = re.sub(r'([.!?…]+["”’)]*)\s+(?=["“‘(]?[A-Z0-9])', "\\1\n", baris).split("\n")
+                s_baris = suara
+            for k in potong:
+                if k.strip():
+                    kalimat.append({"teks": k.strip(), "suara": s_baris, "awal_paragraf": awal})
+                    awal = False
+    return suara, kalimat
+
+def judul(path):
+    return os.path.splitext(os.path.basename(path))[0]
+
+def menunggu():
+    """Narasi yang belum punya hasil di voice/voiceover."""
+    out = []
+    for f in sorted(glob.glob(os.path.join(AKAR, "narasi", "*.txt"))):
+        if not os.path.exists(os.path.join(AKAR, "voiceover", judul(f) + ".mp3")):
+            out.append(f)
+    return out
