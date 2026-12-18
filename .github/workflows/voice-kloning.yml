@@ -2,7 +2,7 @@ name: Voice kloning (contoh)
 on:
   push:
     branches: [claude/voice-kloning]
-    paths: ["voice/**", ".github/workflows/voice-kloning.yml"]
+    paths: ["voice/rekaman/**", "voice/kalimat.txt", "voice/buat_contoh.py", ".github/workflows/voice-kloning.yml"]
   workflow_dispatch:
 permissions:
   contents: write
