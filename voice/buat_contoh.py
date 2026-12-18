@@ -19,7 +19,8 @@ kalimat = [l.strip().split("|", 1) for l in open(os.path.join(AKAR, "kalimat.txt
 asr = WhisperModel("medium", device="cpu", compute_type="int8")
 ringkas = {}
 refs = {}
-for f in sorted(glob.glob(os.path.join(REK, "*.mp3"))):
+PILIH = sys.argv[1] if len(sys.argv) > 1 else "*"
+for f in sorted(glob.glob(os.path.join(REK, PILIH + ".mp3"))):
     nama = os.path.basename(f)[:-4]
     bersih = os.path.join(OUT, f"{nama}_bersih.wav")
     # bersihkan: buang dengung rendah, kurangi desis ringan, samakan volume
@@ -57,4 +58,4 @@ for nama, (ref, rt) in refs.items():
         print(nama, kunci, "selesai", ringkas[nama][f"waktu_{kunci}_detik"], "s", flush=True)
 for w in glob.glob(os.path.join(OUT, "*_bersih.wav")) + glob.glob(os.path.join(OUT, "*_referensi.wav")):
     ff("-i", w, "-b:a", "192k", w[:-4] + ".mp3"); os.remove(w)
-json.dump(ringkas, open(os.path.join(OUT, "ringkasan.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+json.dump(ringkas, open(os.path.join(OUT, f"ringkasan_{PILIH.replace('*', 'semua')}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)

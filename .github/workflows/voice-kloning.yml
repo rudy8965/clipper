@@ -4,10 +4,16 @@ on:
     branches: [claude/voice-kloning]
     paths: ["voice/**", ".github/workflows/voice-kloning.yml"]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  contoh:
+  suara:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        nama: [abah, arga, bunda, jaka, rina, rindi]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,10 +28,28 @@ jobs:
         run: |
           python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -q omnivoice faster-whisper soundfile
-      - name: Buat contoh suara
-        run: python voice/buat_contoh.py
+      - name: Buat contoh suara ${{ matrix.nama }}
+        run: python voice/buat_contoh.py ${{ matrix.nama }}
       - uses: actions/upload-artifact@v4
         with:
-          name: contoh-suara
+          name: hasil-${{ matrix.nama }}
           path: voice/hasil/
-          retention-days: 14
+          retention-days: 7
+  kumpul:
+    needs: suara
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hasil-*
+          path: voice/hasil
+          merge-multiple: true
+      - name: Simpan hasil ke cabang
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add voice/hasil
+          git commit -m "Hasil contoh suara [skip ci]" || echo "tidak ada perubahan"
+          git push
