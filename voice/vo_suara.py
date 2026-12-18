@@ -11,17 +11,19 @@ from vo_teks import AKAR, baca
 JUDUL, BAGIAN, DARI = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 PERCOBAAN = int(os.environ.get("PERCOBAAN", "3"))
 LANGKAH = int(os.environ.get("LANGKAH", "64"))
+CUKUP = float(os.environ.get("CUKUP", "0.97"))
 torch.set_num_threads(os.cpu_count() or 4)
 
 suara, kal = baca(os.path.join(AKAR, "narasi", JUDUL + ".txt"))
 OUT = os.path.join(AKAR, "vo_kerja", JUDUL)
 os.makedirs(OUT, exist_ok=True)
 
-def kata(s):
-    return re.sub(r"[^0-9a-zà-ÿ]+", " ", s.lower()).split()
+def rapi(s):
+    return " ".join(re.sub(r"[^0-9a-zà-ÿ]+", " ", s.lower()).split())
 
 def skor(a, b):
-    return difflib.SequenceMatcher(None, kata(a), kata(b)).ratio()
+    # dibandingkan per huruf: kata yang hilang turun banyak, ejaan beda tipis (gol/goal) turun sedikit
+    return difflib.SequenceMatcher(None, rapi(a), rapi(b)).ratio()
 
 prompt = {}
 model = OmniVoice.from_pretrained("k2-fsa/OmniVoice", device_map="cpu", dtype=torch.float32)
@@ -48,7 +50,7 @@ for i, k in enumerate(kal):
         print(f"[{i}] coba {c}: skor {s} | {dengar}", flush=True)
         if terbaik is None or s > terbaik[0]:
             terbaik = (s, wav)
-        if s >= 1.0:
+        if s >= CUKUP:
             break
     os.replace(terbaik[1], os.path.join(OUT, f"{i:03d}.wav"))
     for f in os.listdir(OUT):
