@@ -198,13 +198,20 @@ def rencana_klip(video: Path, seg_meme: dict, seg_lanjut: dict | None, gaya: dic
     wj = wajah_di(video, a, b, kb, fr)
     cx, cy = (wj[0], wj[1] + wj[2] * 0.4) if wj else (kb[0] + kb[2] / 2, kb[1] + kb[3] / 2)
     kam_crop = _potong_rasio(cx, cy, 0, 0, LEBAR / atas, kb)
+    if wj:
+        # seperti editan Xb: kepala utuh, ada ruang sedikit di atas rambut
+        kh = kam_crop[3]
+        puncak = wj[1] - g.get("tinggi_rambut", 0.85) * wj[2]  # perkiraan puncak rambut
+        cy = puncak - g.get("ruang_kepala", 0.2) * kh + kh / 2
+        kam_crop = _potong_rasio(wj[0], cy, 0, 0, LEBAR / atas, kb)
     mb = (cari_meme(video, fr, kamera) if kamera else None) or kotak_meme(video, a, b, kam)
     isi_crop = _potong_rasio(mb[0] + mb[2] / 2, mb[1] + mb[3] / 2, 0, 0, LEBAR / bawah, mb)
     # meme yang bentuknya jauh dari panel tidak dipotong (isi dan teksnya bisa hilang, gambar
     # jadi terlalu besar dan buram): tampil utuh dengan latar buram dari meme itu sendiri
     rasio, panel = mb[2] / mb[3], LEBAR / bawah
     batas = g.get("batas_potong_meme", 1.12)
-    utuh = rasio > panel * batas or rasio < panel / g.get("batas_potong_meme_tegak", 1.25)
+    # seperti editan Xb: meme selalu tampil utuh (tanpa dipotong), kecuali gaya meminta lain
+    utuh = g.get("meme_utuh", True) or rasio > panel * batas or rasio < panel / g.get("batas_potong_meme_tegak", 1.25)
     r = {"a": a, "b": b, "atas": atas, "bawah": bawah, "kamera": kam_crop, "isi": isi_crop, "kotak_meme": mb,
          "isi_utuh": utuh}
     if seg_lanjut and seg_lanjut["jenis"] == "penuh" and tutup > 0:
@@ -227,13 +234,18 @@ def render_klip(video: Path, r: dict, keluar: Path):
     atas, bawah = r["atas"], r["bawah"]
     skala = "scale={w}:{h}:flags=lanczos,unsharp=5:5:0.6"
     if r.get("isi_utuh"):
+        # meme utuh, sebesar mungkin di panel tanpa terpotong (setinggi atau selebar panel),
+        # sisanya diisi latar buram dari meme itu sendiri
         mx, my, mw, mh = (v // 2 * 2 for v in r["kotak_meme"])
-        tinggi_meme = int(LEBAR * mh / mw) // 2 * 2
+        if mw / mh > LEBAR / bawah:
+            lw, lh = LEBAR, int(LEBAR * mh / mw) // 2 * 2
+        else:
+            lw, lh = int(bawah * mw / mh) // 2 * 2, bawah
         isi = (f"[i]crop={mw}:{mh}:{mx}:{my},split=2[ib][if];"
                f"[ib]scale={LEBAR}:{bawah}:force_original_aspect_ratio=increase,crop={LEBAR}:{bawah},"
                f"gblur=sigma=30,eq=brightness=-0.15[ib2];"
-               f"[if]{skala.format(w=LEBAR, h=tinggi_meme)}[if2];"
-               f"[ib2][if2]overlay=0:(H-h)/2[i2];")
+               f"[if]{skala.format(w=lw, h=lh)}[if2];"
+               f"[ib2][if2]overlay=(W-w)/2:(H-h)/2[i2];")
     else:
         isi = f"[i]crop={iw}:{ih}:{ix}:{iy},{skala.format(w=LEBAR, h=bawah)}[i2];"
     vf = (f"[0:v]split=2[k][i];"
