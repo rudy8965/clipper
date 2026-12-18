@@ -8,7 +8,10 @@ from omnivoice import OmniVoice
 
 AKAR = os.path.dirname(os.path.abspath(__file__))
 REK = os.path.join(AKAR, "rekaman")
-OUT = os.path.join(AKAR, "hasil")
+OUT = os.path.join(AKAR, os.environ.get("HASIL", "hasil"))
+REF_MIN = float(os.environ.get("REF_MIN", "6"))
+REF_MAX = float(os.environ.get("REF_MAX", "12"))
+LANGKAH = int(os.environ.get("LANGKAH", "32"))
 os.makedirs(OUT, exist_ok=True)
 torch.set_num_threads(os.cpu_count() or 4)
 
@@ -28,12 +31,12 @@ for f in sorted(glob.glob(os.path.join(REK, PILIH + ".mp3"))):
     segs, _ = asr.transcribe(bersih, language="id", beam_size=5, vad_filter=True)
     segs = list(segs)
     full = " ".join(s.text.strip() for s in segs)
-    # referensi: potongan kalimat berurutan, 6 sampai 12 detik
+    # referensi: potongan kalimat berurutan, REF_MIN sampai REF_MAX detik
     pilih = []
     for s in segs:
-        if pilih and s.end - pilih[0].start > 12: break
+        if pilih and s.end - pilih[0].start > REF_MAX: break
         pilih.append(s)
-        if s.end - pilih[0].start >= 6 and s.text.strip()[-1:] in ".?!": break
+        if s.end - pilih[0].start >= REF_MIN and s.text.strip()[-1:] in ".?!": break
     a, b = max(0, pilih[0].start - 0.1), pilih[-1].end + 0.15
     ref = os.path.join(OUT, f"{nama}_referensi.wav")
     ff("-i", bersih, "-ss", f"{a:.2f}", "-to", f"{b:.2f}", ref)
@@ -49,7 +52,7 @@ for nama, (ref, rt) in refs.items():
     p.save(os.path.join(OUT, f"{nama}_suara.pt"))
     for kunci, teks in kalimat:
         t0 = time.time()
-        audio = model.generate(text=teks, language="id", voice_clone_prompt=p, num_step=32, guidance_scale=2.0)
+        audio = model.generate(text=teks, language="id", voice_clone_prompt=p, num_step=LANGKAH, guidance_scale=2.0)
         wav = os.path.join(OUT, f"{nama}_{kunci}.wav")
         sf.write(wav, audio[0], 24000)
         ff("-i", wav, "-b:a", "192k", wav[:-4] + ".mp3")
