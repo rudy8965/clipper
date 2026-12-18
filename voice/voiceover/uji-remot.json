@@ -1,0 +1,65 @@
+{
+  "suara": "arga",
+  "kalimat": [
+    {
+      "indeks": 0,
+      "suara": "arga",
+      "teks": "Abah meraba meja kecil di sampingnya. Kosong.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.857,
+          "terdengar": "Abah marabah meja kecil di sampingnya, kosong.",
+          "detik_buat": 243.9
+        },
+        {
+          "coba": 1,
+          "skor": 1.0,
+          "terdengar": "Abah meraba meja kecil di sampingnya, kosong.",
+          "detik_buat": 245.9
+        }
+      ]
+    },
+    {
+      "indeks": 1,
+      "suara": "abah",
+      "teks": "\"Oke. Semua cari.\"",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Oke, semua cari.",
+          "detik_buat": 254.7
+        }
+      ]
+    },
+    {
+      "indeks": 2,
+      "suara": "arga",
+      "teks": "Dari rumah tetangga, terdengar sorak keras. Gol!",
+      "skor_terpilih": 0.923,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.857,
+          "terdengar": "Dari rumah tetangga, terdengar sorak keras, Goal!",
+          "detik_buat": 594.8
+        },
+        {
+          "coba": 1,
+          "skor": 0.857,
+          "terdengar": "Dari rumah tetangga, terdengar suara keras, gol.",
+          "detik_buat": 557.6
+        },
+        {
+          "coba": 2,
+          "skor": 0.923,
+          "terdengar": "Dari rumah tetangga, terdengar sorak keras.",
+          "detik_buat": 555.6
+        }
+      ]
+    }
+  ]
+}
