@@ -36,7 +36,30 @@ def baca(path):
                 if k.strip():
                     kalimat.append({"teks": k.strip(), "suara": s_baris, "awal_paragraf": awal})
                     awal = False
-    return suara, kalimat
+    return suara, gabung_pendek(kalimat)
+
+def jumlah_kata(t):
+    return len(re.findall(r"\w+", t))
+
+def gabung_pendek(kal, MIN=4, MAKS=30):
+    """Kalimat sangat pendek (misal "Kosong.") sering salah diucapkan model,
+    jadi digabung dengan kalimat di sebelahnya yang suaranya sama, dalam paragraf yang sama."""
+    out = []
+    for k in kal:
+        k = dict(k)
+        p = out[-1] if out else None
+        bisa_ke_sebelum = (p and p["suara"] == k["suara"] and not k["awal_paragraf"]
+                           and jumlah_kata(p["teks"]) + jumlah_kata(k["teks"]) <= MAKS)
+        if p and bisa_ke_sebelum and (jumlah_kata(k["teks"]) < MIN or p.get("_tunggu")):
+            p["teks"] += " " + k["teks"]
+            p.pop("_tunggu", None)
+            continue
+        if jumlah_kata(k["teks"]) < MIN:
+            k["_tunggu"] = True  # coba gabung dengan kalimat berikutnya
+        out.append(k)
+    for k in out:
+        k.pop("_tunggu", None)
+    return out
 
 def judul(path):
     return os.path.splitext(os.path.basename(path))[0]
