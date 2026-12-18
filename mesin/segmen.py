@@ -148,7 +148,10 @@ def bingkai_bagian(video: Path, a: float, b: float, n: int = 8) -> list:
     return [f for t in np.linspace(a + 0.3, b - 0.3, n) if (f := _bingkai(video, float(t))) is not None]
 
 
-def cari_kamera(video: Path, seg: list[dict]) -> tuple[int, int, int, int] | None:
+KAMERA_BAWAAN = [0.0, 0.537, 0.403, 0.463]
+
+
+def cari_kamera(video: Path, seg: list[dict], templat: list | None = None) -> tuple[int, int, int, int] | None:
     """Jendela kamera reaksi (x, y, w, h piksel sumber) dari bingkai semua bagian meme, atau None."""
     import tata
     meme = [s for s in seg if s["jenis"] == "meme" and s["b"] - s["a"] > 1.0]
@@ -162,6 +165,13 @@ def cari_kamera(video: Path, seg: list[dict]) -> tuple[int, int, int, int] | Non
     if not wj:
         return None
     k = tata.jendela_kamera(fr, wj)
+    # bandingkan dengan templat tata letak Yourdudh yang ditempel ke garis tepi video ini
+    H, W = fr[0].shape[:2]
+    t = templat or KAMERA_BAWAAN
+    tk = tata.rapikan_templat(fr, (int(t[0] * W), int(t[1] * H), int((t[0] + t[2]) * W), int((t[1] + t[3]) * H)))
+    fx, fy, fw = wj
+    if tk[0] <= fx <= tk[2] and tk[1] <= fy <= tk[3] and tata.sisi_kuat(fr, tk):
+        k = tata.pilih_kamera(k, tk)
     if not k:
         return None
     x0, y0, x1, y1 = tata.ciut(k, 2)
@@ -200,7 +210,7 @@ def kamera_templat(video: Path, fr: list, kam: list, W: int, H: int) -> tuple[in
 def rencana_klip(video: Path, seg_meme: dict, seg_lanjut: dict | None, gaya: dict, W: int, H: int,
                  maks: float, tutup: float, tutup_maks: float = 0, kamera: tuple | None = None) -> dict:
     g = gaya["tata_reaksi"]
-    kam = g.get("kamera_sumber", [0.0, 0.537, 0.403, 0.463])
+    kam = g.get("kamera_sumber", KAMERA_BAWAAN)
     a, b = seg_meme["a"], min(seg_meme["b"], seg_meme["a"] + maks)
     if seg_lanjut is None or seg_lanjut["jenis"] != "penuh":
         b -= 0.05  # berhenti tepat sebelum pergantian

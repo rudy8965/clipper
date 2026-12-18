@@ -306,7 +306,8 @@ def rapikan_templat(bingkai: list, kotak: tuple[int, int, int, int]) -> tuple[in
             v = _isi_datar(gy, c, a, b)
             if v > sk + 1e-6 or (abs(v - sk) < 1e-6 and abs(c - y) < abs(terbaik - y)):
                 terbaik, sk = c, v
-        return terbaik if sk >= ISI_GARIS else y
+        # tepi atas/bawah jendela kamera sering kurang kontras (latar gelap di atas kamera gelap)
+        return terbaik if sk >= 0.35 else y
 
     nx0 = x0 if x0 <= 2 else tegak(x0)
     nx1 = x1 if x1 >= W - 2 else tegak(x1)
@@ -315,3 +316,36 @@ def rapikan_templat(bingkai: list, kotak: tuple[int, int, int, int]) -> tuple[in
     if nx1 - nx0 < 0.5 * (x1 - x0) or ny1 - ny0 < 0.5 * (y1 - y0):
         return kotak
     return nx0, ny0, nx1, ny1
+
+
+def pilih_kamera(ketemu, templat):
+    """Jendela kamera yang ketemu bisa terlalu sempit kalau di dalamnya ada garis tegak diam
+    (panel dinding bergaris, tepi monitor). Kalau jendela itu ada di dalam templat yang sudah
+    dirapikan dan jauh lebih kecil, pakai templat itu."""
+    if not ketemu:
+        return templat
+    kx0, ky0, kx1, ky1 = ketemu
+    tx0, ty0, tx1, ty1 = templat
+    tol_x, tol_y = 0.06 * (tx1 - tx0), 0.06 * (ty1 - ty0)
+    di_dalam = kx0 >= tx0 - tol_x and kx1 <= tx1 + tol_x and ky0 >= ty0 - tol_y and ky1 <= ty1 + tol_y
+    luas_k = (kx1 - kx0) * (ky1 - ky0)
+    luas_t = (tx1 - tx0) * (ty1 - ty0)
+    if di_dalam and luas_k < 0.93 * luas_t:
+        return templat
+    return ketemu
+
+
+def sisi_kuat(bingkai: list, kotak) -> bool:
+    """Semua sisi kotak yang tidak di tepi bingkai berupa garis diam yang jelas."""
+    gx, gy = gradien_diam(bingkai)
+    H, W = gx.shape
+    x0, y0, x1, y1 = kotak
+    if x0 > 2 and _isi_tegak(gx, x0, y0, y1) < 0.9:
+        return False
+    if x1 < W - 2 and _isi_tegak(gx, x1, y0, y1) < 0.9:
+        return False
+    if y0 > 2 and _isi_datar(gy, y0, x0, x1) < 0.35:
+        return False
+    if y1 < H - 2 and _isi_datar(gy, y1, x0, x1) < 0.35:
+        return False
+    return True

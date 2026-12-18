@@ -579,7 +579,7 @@ def main_yourdudh(arg, gaya: dict, video: Path):
     nama = arg.nama or video.stem
     daftar = []
     print("PROGRES 0 Mencari letak kamera reaksi", flush=True)
-    kamera = segmen.cari_kamera(video, seg)
+    kamera = segmen.cari_kamera(video, seg, gaya["tata_reaksi"].get("kamera_sumber"))
     if kamera:
         print(f"Jendela kamera reaksi: x {kamera[0]} y {kamera[1]} ukuran {kamera[2]}x{kamera[3]}")
     else:
