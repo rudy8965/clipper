@@ -184,17 +184,30 @@ def cari_meme(video: Path, fr: list, kamera: tuple | None) -> tuple[int, int, in
     return int(x0 * f), int(y0 * f), int((x1 - x0) * f), int((y1 - y0) * f)
 
 
+def kamera_templat(video: Path, fr: list, kam: list, W: int, H: int) -> tuple[int, int, int, int]:
+    """Jendela kamera dari templat gaya, sisinya ditempel ke garis tepi diam di video ini."""
+    import tata
+    kb = (int(kam[0] * W), int(kam[1] * H), int(kam[2] * W), int(kam[3] * H))
+    if len(fr) < 3:
+        return kb
+    f = _faktor(video)
+    x, y, w, h = (v / f for v in kb)
+    x0, y0, x1, y1 = tata.rapikan_templat(fr, (int(x), int(y), int(x + w), int(y + h)))
+    x0, y0, x1, y1 = tata.ciut((x0, y0, x1, y1), 2)
+    return int(x0 * f), int(y0 * f), int((x1 - x0) * f), int((y1 - y0) * f)
+
+
 def rencana_klip(video: Path, seg_meme: dict, seg_lanjut: dict | None, gaya: dict, W: int, H: int,
                  maks: float, tutup: float, tutup_maks: float = 0, kamera: tuple | None = None) -> dict:
     g = gaya["tata_reaksi"]
     kam = g.get("kamera_sumber", [0.0, 0.537, 0.403, 0.463])
-    kb = kamera or (int(kam[0] * W), int(kam[1] * H), int(kam[2] * W), int(kam[3] * H))
     a, b = seg_meme["a"], min(seg_meme["b"], seg_meme["a"] + maks)
     if seg_lanjut is None or seg_lanjut["jenis"] != "penuh":
         b -= 0.05  # berhenti tepat sebelum pergantian
     atas = int(TINGGI * g["tinggi_kamera"]) // 2 * 2
     bawah = TINGGI - atas
     fr = bingkai_bagian(video, a, b)
+    kb = kamera or kamera_templat(video, fr, kam, W, H)
     wj = wajah_di(video, a, b, kb, fr)
     cx, cy = (wj[0], wj[1] + wj[2] * 0.4) if wj else (kb[0] + kb[2] / 2, kb[1] + kb[3] / 2)
     kam_crop = _potong_rasio(cx, cy, 0, 0, LEBAR / atas, kb)
@@ -204,7 +217,8 @@ def rencana_klip(video: Path, seg_meme: dict, seg_lanjut: dict | None, gaya: dic
         puncak = wj[1] - g.get("tinggi_rambut", 0.85) * wj[2]  # perkiraan puncak rambut
         cy = puncak - g.get("ruang_kepala", 0.2) * kh + kh / 2
         kam_crop = _potong_rasio(wj[0], cy, 0, 0, LEBAR / atas, kb)
-    mb = (cari_meme(video, fr, kamera) if kamera else None) or kotak_meme(video, a, b, kam)
+    # meme selalu dicari di luar jendela kamera (yang ketemu, atau templat yang sudah dirapikan)
+    mb = cari_meme(video, fr, kb) or kotak_meme(video, a, b, kam)
     isi_crop = _potong_rasio(mb[0] + mb[2] / 2, mb[1] + mb[3] / 2, 0, 0, LEBAR / bawah, mb)
     # meme yang bentuknya jauh dari panel tidak dipotong (isi dan teksnya bisa hilang, gambar
     # jadi terlalu besar dan buram): tampil utuh dengan latar buram dari meme itu sendiri

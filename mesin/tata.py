@@ -282,3 +282,36 @@ def buang_bingkai(bingkai: list, kotak: tuple[int, int, int, int]) -> tuple[int,
     while bawah > h * 0.7 and buang(bawah - 1):
         bawah -= 1
     return x0 + kiri, y0 + atas, x0 + kanan, y0 + bawah
+
+
+def rapikan_templat(bingkai: list, kotak: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
+    """Kalau jendela kamera tidak ketemu: tempelkan tiap sisi kotak templat ke garis tepi diam
+    terdekat (tepi jendela kamera yang sebenarnya), supaya potongan kamera dan meme tidak meleset."""
+    gx, gy = gradien_diam(bingkai)
+    H, W = gx.shape
+    x0, y0, x1, y1 = kotak
+    rx, ry = max(8, int(0.15 * (x1 - x0))), max(8, int(0.15 * (y1 - y0)))
+
+    def tegak(x):
+        terbaik, sk = x, 0.0
+        for c in range(max(1, x - rx), min(W - 1, x + rx + 1)):
+            v = _isi_tegak(gx, c, y0, y1)
+            if v > sk + 1e-6 or (abs(v - sk) < 1e-6 and abs(c - x) < abs(terbaik - x)):
+                terbaik, sk = c, v
+        return terbaik if sk >= ISI_GARIS else x
+
+    def datar(y, a, b):
+        terbaik, sk = y, 0.0
+        for c in range(max(1, y - ry), min(H - 1, y + ry + 1)):
+            v = _isi_datar(gy, c, a, b)
+            if v > sk + 1e-6 or (abs(v - sk) < 1e-6 and abs(c - y) < abs(terbaik - y)):
+                terbaik, sk = c, v
+        return terbaik if sk >= ISI_GARIS else y
+
+    nx0 = x0 if x0 <= 2 else tegak(x0)
+    nx1 = x1 if x1 >= W - 2 else tegak(x1)
+    ny0 = y0 if y0 <= 2 else datar(y0, nx0, nx1)
+    ny1 = y1 if y1 >= H - 2 else datar(y1, nx0, nx1)
+    if nx1 - nx0 < 0.5 * (x1 - x0) or ny1 - ny0 < 0.5 * (y1 - y0):
+        return kotak
+    return nx0, ny0, nx1, ny1
