@@ -30,6 +30,11 @@ for f in menunggu():
     ff("-f", "concat", "-safe", "0", "-i", daftar, "-c", "copy", gabung)
     ff("-i", gabung, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-b:a", "192k",
        os.path.join(HASIL, j + ".mp3"))
+    # simpan juga tiap kalimat sendiri-sendiri, supaya satu kalimat bisa diganti tanpa membuat ulang semuanya
+    potongan = os.path.join(HASIL, j)
+    os.makedirs(potongan, exist_ok=True)
+    for i in range(len(kal)):
+        ff("-i", os.path.join(kerja, f"{i:03d}.wav"), "-b:a", "192k", os.path.join(potongan, f"{i:03d}.mp3"))
     lap = [json.load(open(p, encoding="utf-8")) for p in sorted(glob.glob(os.path.join(kerja, "[0-9][0-9][0-9].json")))]
     json.dump({"suara": suara, "kalimat": lap}, open(os.path.join(HASIL, j + ".json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=2)
