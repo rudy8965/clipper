@@ -1,0 +1,19 @@
+{
+  "suara": "rindi",
+  "kalimat": [
+    {
+      "indeks": 0,
+      "suara": "rindi",
+      "teks": "\"Tapi kamu yang terakhir main game!\"",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Tapi kamu yang terakhir main game.",
+          "detik_buat": 525.6
+        }
+      ]
+    }
+  ]
+}
