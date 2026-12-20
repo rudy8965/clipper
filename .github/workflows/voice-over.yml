@@ -66,7 +66,9 @@ jobs:
           path: voice/vo_kerja
           merge-multiple: true
       - name: Gabung jadi satu mp3
-        run: cd voice && python3 vo_gabung.py
+        run: |
+          python3 -m pip install -q numpy soundfile
+          cd voice && python3 vo_gabung.py
       - name: Simpan hasil ke cabang
         run: |
           git config user.name "github-actions[bot]"
