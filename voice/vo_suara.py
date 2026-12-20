@@ -19,6 +19,7 @@ OUT = os.path.join(AKAR, "vo_kerja", JUDUL)
 os.makedirs(OUT, exist_ok=True)
 
 def rapi(s):
+    s = re.sub(r"\[[a-z-]+\]", " ", s.lower())  # tag suara ([sigh] dll.) tidak diucapkan sebagai kata
     return " ".join(re.sub(r"[^0-9a-zà-ÿ]+", " ", s.lower()).split())
 
 def skor(a, b):
@@ -39,8 +40,9 @@ for i, k in enumerate(kal):
     for c in range(PERCOBAAN):
         torch.manual_seed(1000 * i + c)
         t0 = time.time()
+        ekstra = {"speed": k["kecepatan"]} if k.get("kecepatan") else {}
         audio = model.generate(text=k["teks"], language="id", voice_clone_prompt=prompt[k["suara"]],
-                               num_step=LANGKAH, guidance_scale=2.0)
+                               num_step=LANGKAH, guidance_scale=2.0, **ekstra)
         wav = os.path.join(OUT, f"{i:03d}_coba{c}.wav")
         sf.write(wav, audio[0], 24000)
         segs, _ = asr.transcribe(wav, language="id", beam_size=5)
@@ -56,5 +58,5 @@ for i, k in enumerate(kal):
     for f in os.listdir(OUT):
         if f.startswith(f"{i:03d}_coba"):
             os.remove(os.path.join(OUT, f))
-    json.dump({"indeks": i, "suara": k["suara"], "teks": k["teks"], "skor_terpilih": terbaik[0], "percobaan": coba},
+    json.dump({"indeks": i, "suara": k["suara"], "kecepatan": k.get("kecepatan"), "jeda_sebelum": k.get("jeda_sebelum"), "teks": k["teks"], "skor_terpilih": terbaik[0], "percobaan": coba},
               open(os.path.join(OUT, f"{i:03d}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)

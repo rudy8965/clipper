@@ -21,7 +21,7 @@ for f in menunggu():
     with open(daftar, "w") as d:
         for i, k in enumerate(kal):
             if i:
-                jeda = JEDA_PARAGRAF if k["awal_paragraf"] else JEDA_KALIMAT
+                jeda = k.get("jeda_sebelum") or (JEDA_PARAGRAF if k["awal_paragraf"] else JEDA_KALIMAT)
                 sunyi = os.path.join(kerja, f"sunyi_{i:03d}.wav")
                 ff("-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", str(jeda), sunyi)
                 d.write(f"file '{sunyi}'\n")

@@ -1,0 +1,58 @@
+suara: arga
+mode: arahan
+[arga 0.95] Malam Jumat, rumahku terasa tenang. Abah sudah duduk manis di sofa, segelas es kopi di tangan, mata ke arah TV.
+[arga 1.0] Pertandingan bola kesayangannya tinggal lima menit lagi!
+(jeda 0.7)
+[arga 0.88] Abah meraba meja kecil di sampingnya... Kosong.
+(jeda 0.5)
+[arga 0.92] Remot TV tidak ada di tempatnya.
+(jeda 0.6)
+[arga 0.85] Abah meraba lagi, kali ini lebih pelan... Tetap kosong.
+(jeda 0.8)
+[arga 1.0] Lalu Abah melirik aku, yang sedang tiduran di karpet.
+(jeda 0.3)
+[arga 1.1] Aku langsung duduk dan angkat tangan. Bukan aku, Bah!
+(jeda 0.5)
+[arga 1.0] Kak Nayla, dari kursi makan, menunjuk aku sambil menahan tawa.
+(jeda 0.4)
+[arga 1.1] Aku balas menunjuk dia. Tadi sore Kakak yang nonton drama!
+(jeda 0.3)
+[rina 1.1] Tapi kamu yang terakhir main game!
+(jeda 0.25)
+[arga 1.15] jawab Kak Nayla. Kami saling tunjuk, makin lama makin cepat!
+(jeda 0.8)
+[arga 0.92] Lalu Bunda keluar dari dapur, masih memegang sendok sayur. Kami langsung diam.
+(jeda 1.0)
+[bunda 0.85] [dissatisfaction-hnn] Siapa yang terakhir pegang remot?
+(jeda 0.5)
+[arga 0.88] tanya Bunda pelan. Tidak ada yang berani menjawab.
+(jeda 0.7)
+[arga 0.8] Jam dinding berdetak. Tik... tok... Abah berdiri.
+(jeda 0.4)
+[abah 1.0] Oke. Semua cari!
+(jeda 0.6)
+[arga 1.1] Aku mengangkat bantal sofa satu per satu. Kak Nayla merangkak dan mengintip ke kolong sofa dengan senter HP.
+(jeda 0.3)
+[arga 1.0] Yang dia temukan hanya kelereng, kaus kaki, dan satu kerupuk tua.
+(jeda 0.5)
+[arga 1.1] Abah membuka laci, lemari, sampai tas sekolahku. Bunda memeriksa keranjang cucian.
+(jeda 0.4)
+[arga 0.9] Tetap tidak ketemu.
+(jeda 0.7)
+[arga 1.1] Dari rumah tetangga, terdengar sorak keras. Gol!
+(jeda 0.6)
+[arga 0.92] Abah menutup wajahnya dengan dua tangan. Aku dan Kak Nayla saling pandang, merasa bersalah.
+(jeda 0.9)
+[arga 0.92] Bunda menghela napas, lalu membuka kulkas untuk mengambil es. Bunda terdiam.
+(jeda 1.0)
+[arga 0.85] Di samping es batu, ada remot TV, dingin membeku.
+(jeda 0.6)
+[arga 0.9] Bunda mengangkatnya pelan, seperti barang bukti.
+(jeda 0.8)
+[arga 0.9] Aku menoleh ke Kak Nayla.
+(jeda 0.5)
+[arga 0.9] Kak Nayla menoleh ke Abah.
+(jeda 0.5)
+[arga 0.9] Abah menatap gelas es kopinya, yang tadi dia buat dengan es dari kulkas.
+(jeda 0.9)
+[arga 0.82] Pelan-pelan, kami semua menoleh ke satu orang... Bersambung.

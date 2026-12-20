@@ -13,6 +13,8 @@ def baca(path):
     if not m or m.group(1).lower() not in SUARA:
         raise SystemExit(f"{path}: baris pertama harus 'suara: <{'/'.join(SUARA)}>'")
     suara = m.group(1).lower()
+    if len(baris) > 1 and re.match(r"\s*mode\s*:\s*arahan", baris[1], re.I):
+        return suara, baca_arahan(path, suara, baris[2:])
     teks = "\n".join(baris[1:]).strip()
     kalimat = []
     for par in re.split(r"\n\s*\n", teks):
@@ -72,4 +74,29 @@ def menunggu():
     for f in sorted(glob.glob(os.path.join(AKAR, "narasi", "*.txt"))):
         if not os.path.exists(os.path.join(AKAR, "voiceover", judul(f) + ".mp3")):
             out.append(f)
+    return out
+
+
+def baca_arahan(path, suara, baris):
+    """Mode arahan: tiap baris = satu bagian yang dibaca sekaligus.
+    [nama] atau [nama 0.9] atau [0.9] di awal baris = suara dan kecepatan bicara (1.0 = normal).
+    (jeda 0.8) di baris sendiri = panjang jeda (detik) sebelum bagian berikutnya.
+    Tag suara model boleh dipakai di teks, misalnya [sigh], [laughter], [dissatisfaction-hnn]."""
+    out, jeda = [], None
+    for b in baris:
+        b = " ".join(b.split())
+        if not b:
+            continue
+        j = re.fullmatch(r"\(jeda\s+([0-9.]+)\)", b)
+        if j:
+            jeda = float(j.group(1))
+            continue
+        nama, cepat = suara, None
+        t = re.match(r"\[([a-z]+)?\s*([0-9.]+)?\]\s*(.*)", b)
+        if t and (t.group(1) in SUARA or (t.group(1) is None and t.group(2))):
+            nama = t.group(1) or suara
+            cepat = float(t.group(2)) if t.group(2) else None
+            b = t.group(3)
+        out.append({"teks": b, "suara": nama, "kecepatan": cepat, "jeda_sebelum": jeda, "awal_paragraf": False})
+        jeda = None
     return out
