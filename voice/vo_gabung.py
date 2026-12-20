@@ -2,7 +2,7 @@
 import glob, json, os, subprocess
 from vo_teks import AKAR, baca, judul, menunggu
 
-JEDA_KALIMAT = float(os.environ.get("JEDA_KALIMAT", "0.45"))
+JEDA_KALIMAT = float(os.environ.get("JEDA_KALIMAT", "0.35"))
 JEDA_PARAGRAF = float(os.environ.get("JEDA_PARAGRAF", "0.9"))
 HASIL = os.path.join(AKAR, "voiceover")
 os.makedirs(HASIL, exist_ok=True)

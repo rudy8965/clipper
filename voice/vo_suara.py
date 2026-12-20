@@ -11,7 +11,7 @@ from vo_teks import AKAR, baca
 JUDUL, BAGIAN, DARI = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 PERCOBAAN = int(os.environ.get("PERCOBAAN", "3"))
 LANGKAH = int(os.environ.get("LANGKAH", "64"))
-CUKUP = float(os.environ.get("CUKUP", "0.97"))
+CUKUP = float(os.environ.get("CUKUP", "0.98"))
 torch.set_num_threads(os.cpu_count() or 4)
 
 suara, kal = baca(os.path.join(AKAR, "narasi", JUDUL + ".txt"))

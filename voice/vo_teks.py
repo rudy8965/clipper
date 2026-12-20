@@ -41,7 +41,7 @@ def baca(path):
 def jumlah_kata(t):
     return len(re.findall(r"\w+", t))
 
-def gabung_pendek(kal, MIN=4, MAKS=30):
+def gabung_pendek(kal, MIN=4, MAKS=int(os.environ.get("GABUNG_KATA", "28"))):
     """Kalimat sangat pendek (misal "Kosong.") sering salah diucapkan model,
     jadi digabung dengan kalimat di sebelahnya yang suaranya sama, dalam paragraf yang sama."""
     out = []
@@ -50,7 +50,9 @@ def gabung_pendek(kal, MIN=4, MAKS=30):
         p = out[-1] if out else None
         bisa_ke_sebelum = (p and p["suara"] == k["suara"] and not k["awal_paragraf"]
                            and jumlah_kata(p["teks"]) + jumlah_kata(k["teks"]) <= MAKS)
-        if p and bisa_ke_sebelum and (jumlah_kata(k["teks"]) < MIN or p.get("_tunggu")):
+        # kalimat bersuara sama dibacakan bersambung (sampai MAKS kata) supaya nadanya mengalir,
+        # tidak terpotong-potong per kalimat
+        if p and bisa_ke_sebelum:
             p["teks"] += " " + k["teks"]
             p.pop("_tunggu", None)
             continue
