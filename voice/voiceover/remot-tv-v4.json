@@ -1,0 +1,559 @@
+{
+  "suara": "arga",
+  "kalimat": [
+    {
+      "indeks": 0,
+      "suara": "arga",
+      "kecepatan": 0.95,
+      "jeda_sebelum": null,
+      "teks": "Malam Jumat, rumahku terasa tenang. Abah sudah duduk manis di sofa, segelas es kopi di tangan, mata ke arah TV.",
+      "skor_terpilih": 0.995,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.995,
+          "terdengar": "Malam Jum'at rumahku terasa tenang, Abah sudah duduk manis di sofa, segelas es kopi di tangan, mata ke arah TV.",
+          "detik_buat": 616.5
+        }
+      ]
+    },
+    {
+      "indeks": 1,
+      "suara": "arga",
+      "kecepatan": 1.0,
+      "jeda_sebelum": null,
+      "teks": "Pertandingan bola kesayangannya tinggal lima menit lagi!",
+      "skor_terpilih": 0.953,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.953,
+          "terdengar": "Pertandingan bola kesayangannya tinggal 5 menit lagi.",
+          "detik_buat": 276.1
+        },
+        {
+          "coba": 1,
+          "skor": 0.953,
+          "terdengar": "Pertandingan bola kesayangannya tinggal 5 menit lagi.",
+          "detik_buat": 282.3
+        },
+        {
+          "coba": 2,
+          "skor": 0.953,
+          "terdengar": "Pertandingan bola kesayangannya tinggal 5 menit lagi.",
+          "detik_buat": 290.0
+        }
+      ]
+    },
+    {
+      "indeks": 2,
+      "suara": "arga",
+      "kecepatan": 0.88,
+      "jeda_sebelum": 0.7,
+      "teks": "Abah meraba meja kecil di sampingnya... Kosong.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Abah meraba meja kecil di sampingnya kosong.",
+          "detik_buat": 249.9
+        }
+      ]
+    },
+    {
+      "indeks": 3,
+      "suara": "arga",
+      "kecepatan": 0.92,
+      "jeda_sebelum": 0.5,
+      "teks": "Remot TV tidak ada di tempatnya.",
+      "skor_terpilih": 0.984,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.984,
+          "terdengar": "Remote TV tidak ada di tempatnya.",
+          "detik_buat": 259.9
+        }
+      ]
+    },
+    {
+      "indeks": 4,
+      "suara": "arga",
+      "kecepatan": 0.85,
+      "jeda_sebelum": 0.6,
+      "teks": "Abah meraba lagi, kali ini lebih pelan... Tetap kosong.",
+      "skor_terpilih": 0.98,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.98,
+          "terdengar": "Abah meraba lagi, kali ini lebih telan, tetap kosong.",
+          "detik_buat": 617.9
+        }
+      ]
+    },
+    {
+      "indeks": 5,
+      "suara": "arga",
+      "kecepatan": 1.0,
+      "jeda_sebelum": 0.8,
+      "teks": "Lalu Abah melirik aku, yang sedang tiduran di karpet.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Lalu abah melirik aku yang sedang tiduran di karpet.",
+          "detik_buat": 508.2
+        }
+      ]
+    },
+    {
+      "indeks": 6,
+      "suara": "arga",
+      "kecepatan": 1.1,
+      "jeda_sebelum": 0.3,
+      "teks": "Aku langsung duduk dan angkat tangan. Bukan aku, Bah!",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Aku langsung duduk dan angkat tangan, bukan aku. Bah!",
+          "detik_buat": 409.0
+        }
+      ]
+    },
+    {
+      "indeks": 7,
+      "suara": "arga",
+      "kecepatan": 1.0,
+      "jeda_sebelum": 0.5,
+      "teks": "Kak Nayla, dari kursi makan, menunjuk aku sambil menahan tawa.",
+      "skor_terpilih": 0.975,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.975,
+          "terdengar": "Kak Nailah, dari kursi makan menunjuk aku sambil menahan tawa.",
+          "detik_buat": 255.8
+        },
+        {
+          "coba": 1,
+          "skor": 0.975,
+          "terdengar": "Kak Nailah dari kursi makan menunjuk aku sambil menahan tawa.",
+          "detik_buat": 256.4
+        },
+        {
+          "coba": 2,
+          "skor": 0.975,
+          "terdengar": "Kak Nailah dari kursi makan menunjuk aku sambil menahan tawa.",
+          "detik_buat": 255.4
+        }
+      ]
+    },
+    {
+      "indeks": 8,
+      "suara": "arga",
+      "kecepatan": 1.1,
+      "jeda_sebelum": 0.4,
+      "teks": "Aku balas menunjuk dia. Tadi sore Kakak yang nonton drama!",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Aku balas menunjuk dia. Tadi sore kakak yang nonton drama.",
+          "detik_buat": 319.6
+        }
+      ]
+    },
+    {
+      "indeks": 9,
+      "suara": "rina",
+      "kecepatan": 1.1,
+      "jeda_sebelum": 0.3,
+      "teks": "Tapi kamu yang terakhir main game!",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Tapi kamu yang terakhir main game.",
+          "detik_buat": 484.7
+        }
+      ]
+    },
+    {
+      "indeks": 10,
+      "suara": "arga",
+      "kecepatan": 1.15,
+      "jeda_sebelum": 0.25,
+      "teks": "jawab Kak Nayla. Kami saling tunjuk, makin lama makin cepat!",
+      "skor_terpilih": 0.974,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.974,
+          "terdengar": "Jawab Kak Nailah, kami saling tunjuk makin lama makin cepat.",
+          "detik_buat": 524.5
+        },
+        {
+          "coba": 1,
+          "skor": 0.974,
+          "terdengar": "Jawab Kak Nailah, kami saling tunjuk, makin lama makin cepat.",
+          "detik_buat": 502.8
+        },
+        {
+          "coba": 2,
+          "skor": 0.974,
+          "terdengar": "Jawab Kak Nailah, kami saling tunjuk makin lama makin cepat.",
+          "detik_buat": 503.1
+        }
+      ]
+    },
+    {
+      "indeks": 11,
+      "suara": "arga",
+      "kecepatan": 0.92,
+      "jeda_sebelum": 0.8,
+      "teks": "Lalu Bunda keluar dari dapur, masih memegang sendok sayur. Kami langsung diam.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Lalu bunda keluar dari dapur masih memegang sendok sayur. Kami langsung diam.",
+          "detik_buat": 652.1
+        }
+      ]
+    },
+    {
+      "indeks": 12,
+      "suara": "bunda",
+      "kecepatan": 0.85,
+      "jeda_sebelum": 1.0,
+      "teks": "[dissatisfaction-hnn] Siapa yang terakhir pegang remot?",
+      "skor_terpilih": 0.941,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.057,
+          "terdengar": "Hei",
+          "detik_buat": 688.4
+        },
+        {
+          "coba": 1,
+          "skor": 0.941,
+          "terdengar": "Eh, siapa yang terakhir pegang remote?",
+          "detik_buat": 646.3
+        },
+        {
+          "coba": 2,
+          "skor": 0.215,
+          "terdengar": "Sampai jumpa di video selanjutnya.",
+          "detik_buat": 647.2
+        }
+      ]
+    },
+    {
+      "indeks": 13,
+      "suara": "arga",
+      "kecepatan": 0.88,
+      "jeda_sebelum": 0.5,
+      "teks": "tanya Bunda pelan. Tidak ada yang berani menjawab.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Tanya bunda pelan. Tidak ada yang berani menjawab.",
+          "detik_buat": 438.5
+        }
+      ]
+    },
+    {
+      "indeks": 14,
+      "suara": "arga",
+      "kecepatan": 0.8,
+      "jeda_sebelum": 0.7,
+      "teks": "Jam dinding berdetak. Tik... tok... Abah berdiri.",
+      "skor_terpilih": 0.988,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.988,
+          "terdengar": "Jam dinding berdetak, TikTok abah berdiri.",
+          "detik_buat": 253.7
+        }
+      ]
+    },
+    {
+      "indeks": 15,
+      "suara": "abah",
+      "kecepatan": 1.0,
+      "jeda_sebelum": 0.4,
+      "teks": "Oke. Semua cari!",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.889,
+          "terdengar": "Eh, semua cari.",
+          "detik_buat": 596.3
+        },
+        {
+          "coba": 1,
+          "skor": 0.889,
+          "terdengar": "Eh, semua cari.",
+          "detik_buat": 559.9
+        },
+        {
+          "coba": 2,
+          "skor": 1.0,
+          "terdengar": "Oke, semua cari.",
+          "detik_buat": 560.1
+        }
+      ]
+    },
+    {
+      "indeks": 16,
+      "suara": "arga",
+      "kecepatan": 1.1,
+      "jeda_sebelum": 0.6,
+      "teks": "Aku mengangkat bantal sofa satu per satu. Kak Nayla merangkak dan mengintip ke kolong sofa dengan senter HP.",
+      "skor_terpilih": 0.995,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.995,
+          "terdengar": "Aku mengangkat bantal sofa satu persatu. Kak Nayla merangkak dan mengintip ke kolong sofa dengan senter HP.",
+          "detik_buat": 685.6
+        }
+      ]
+    },
+    {
+      "indeks": 17,
+      "suara": "arga",
+      "kecepatan": 1.0,
+      "jeda_sebelum": 0.3,
+      "teks": "Yang dia temukan hanya kelereng, kaus kaki, dan satu kerupuk tua.",
+      "skor_terpilih": 0.984,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.984,
+          "terdengar": "Yang dia temukan hanya kelereng, kaos kaki, dan satu kerupuk tua.",
+          "detik_buat": 547.4
+        }
+      ]
+    },
+    {
+      "indeks": 18,
+      "suara": "arga",
+      "kecepatan": 1.1,
+      "jeda_sebelum": 0.5,
+      "teks": "Abah membuka laci, lemari, sampai tas sekolahku. Bunda memeriksa keranjang cucian.",
+      "skor_terpilih": 0.987,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.987,
+          "terdengar": "Abah membuka laci, lemari, sampai tas kolahku. Bunda memeriksa keranjang cucian.",
+          "detik_buat": 643.3
+        }
+      ]
+    },
+    {
+      "indeks": 19,
+      "suara": "arga",
+      "kecepatan": 0.9,
+      "jeda_sebelum": 0.4,
+      "teks": "Tetap tidak ketemu.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "tetap tidak ketemu.",
+          "detik_buat": 483.0
+        }
+      ]
+    },
+    {
+      "indeks": 20,
+      "suara": "arga",
+      "kecepatan": 1.1,
+      "jeda_sebelum": 0.7,
+      "teks": "Dari rumah tetangga, terdengar sorak keras. Gol!",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.956,
+          "terdengar": "Dari rumah tetangga terdengar suara keras, gol.",
+          "detik_buat": 477.8
+        },
+        {
+          "coba": 1,
+          "skor": 1.0,
+          "terdengar": "Dari rumah tetangga, terdengar sorak keras. Gol.",
+          "detik_buat": 477.4
+        }
+      ]
+    },
+    {
+      "indeks": 21,
+      "suara": "arga",
+      "kecepatan": 0.92,
+      "jeda_sebelum": 0.6,
+      "teks": "Abah menutup wajahnya dengan dua tangan. Aku dan Kak Nayla saling pandang, merasa bersalah.",
+      "skor_terpilih": 0.989,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.989,
+          "terdengar": "Abah menutup wajahnya dengan dua tangan, aku dan Kak Naila saling pandang merasa bersalah.",
+          "detik_buat": 322.0
+        }
+      ]
+    },
+    {
+      "indeks": 22,
+      "suara": "arga",
+      "kecepatan": 0.92,
+      "jeda_sebelum": 0.9,
+      "teks": "Bunda menghela napas, lalu membuka kulkas untuk mengambil es. Bunda terdiam.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Bunda menghela napas, lalu membuka kulkas untuk mengambil es. Bunda terdiam.",
+          "detik_buat": 275.9
+        }
+      ]
+    },
+    {
+      "indeks": 23,
+      "suara": "arga",
+      "kecepatan": 0.85,
+      "jeda_sebelum": 1.0,
+      "teks": "Di samping es batu, ada remot TV, dingin membeku.",
+      "skor_terpilih": 0.989,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.989,
+          "terdengar": "Di samping es batu ada remote TV dingin membeku.",
+          "detik_buat": 283.7
+        }
+      ]
+    },
+    {
+      "indeks": 24,
+      "suara": "arga",
+      "kecepatan": 0.9,
+      "jeda_sebelum": 0.6,
+      "teks": "Bunda mengangkatnya pelan, seperti barang bukti.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Bunda mengangkatnya pelan seperti barang bukti.",
+          "detik_buat": 563.7
+        }
+      ]
+    },
+    {
+      "indeks": 25,
+      "suara": "arga",
+      "kecepatan": 0.9,
+      "jeda_sebelum": 0.8,
+      "teks": "Aku menoleh ke Kak Nayla.",
+      "skor_terpilih": 0.939,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.939,
+          "terdengar": "Aku menoleh ke Kak Nailah.",
+          "detik_buat": 455.6
+        },
+        {
+          "coba": 1,
+          "skor": 0.939,
+          "terdengar": "Aku menoleh ke Kak Nailah.",
+          "detik_buat": 458.6
+        },
+        {
+          "coba": 2,
+          "skor": 0.939,
+          "terdengar": "Aku menoleh ke Kak Nailah.",
+          "detik_buat": 458.4
+        }
+      ]
+    },
+    {
+      "indeks": 26,
+      "suara": "arga",
+      "kecepatan": 0.9,
+      "jeda_sebelum": 0.5,
+      "teks": "Kak Nayla menoleh ke Abah.",
+      "skor_terpilih": 0.941,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 0.902,
+          "terdengar": "Kak Naila menoleh Kak Abah.",
+          "detik_buat": 377.5
+        },
+        {
+          "coba": 1,
+          "skor": 0.941,
+          "terdengar": "Kak Nailah menoleh ke Abah",
+          "detik_buat": 375.6
+        },
+        {
+          "coba": 2,
+          "skor": 0.941,
+          "terdengar": "Kak Nailah menoleh ke Abah.",
+          "detik_buat": 374.0
+        }
+      ]
+    },
+    {
+      "indeks": 27,
+      "suara": "arga",
+      "kecepatan": 0.9,
+      "jeda_sebelum": 0.5,
+      "teks": "Abah menatap gelas es kopinya, yang tadi dia buat dengan es dari kulkas.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Abah menatap gelas es kopinya, yang tadi dia buat dengan es dari kulkas.",
+          "detik_buat": 265.6
+        }
+      ]
+    },
+    {
+      "indeks": 28,
+      "suara": "arga",
+      "kecepatan": 0.82,
+      "jeda_sebelum": 0.9,
+      "teks": "Pelan-pelan, kami semua menoleh ke satu orang... Bersambung.",
+      "skor_terpilih": 1.0,
+      "percobaan": [
+        {
+          "coba": 0,
+          "skor": 1.0,
+          "terdengar": "Pelan-pelan, kami semua menoleh ke satu orang bersambung.",
+          "detik_buat": 337.1
+        }
+      ]
+    }
+  ]
+}
