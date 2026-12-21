@@ -30,6 +30,7 @@ import androidx.media3.effect.GaussianBlurWithFrameOverlaid
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.SpeedChangeEffect
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
@@ -253,7 +254,7 @@ object PemrosesMassal {
         }
         val lapisan = gambarLapisan(ctx, r, t, w, h)
         if (lapisan != null) {
-            video += OverlayEffect(ImmutableList.of(BitmapOverlay.createStaticBitmapOverlay(lapisan)))
+            video += OverlayEffect(ImmutableList.of<TextureOverlay>(BitmapOverlay.createStaticBitmapOverlay(lapisan)))
         }
         val bisu = r.volumeAsli <= 0.001f
         if (!bisu && r.volumeAsli != 1f) audio += pengeras(r.volumeAsli)

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import id.racik.editor.model.Klip
 import id.racik.editor.model.Proyek
+import id.racik.editor.model.Resep
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
@@ -41,16 +42,16 @@ object Gudang {
 
     private fun folderResep(ctx: Context) = File(ctx.filesDir, "resep").apply { mkdirs() }
 
-    fun semuaResep(ctx: Context): List<id.racik.editor.model.Resep> =
+    fun semuaResep(ctx: Context): List<Resep> =
         folderResep(ctx).listFiles { f -> f.name.endsWith(".json") }.orEmpty()
             .sortedByDescending { it.lastModified() }
-            .mapNotNull { f -> runCatching { id.racik.editor.model.Resep.dariJson(JSONObject(f.readText())) }.getOrNull() }
+            .mapNotNull { f -> runCatching { Resep.dariJson(JSONObject(f.readText())) }.getOrNull() }
 
-    fun bacaResep(ctx: Context, id: String): id.racik.editor.model.Resep? =
+    fun bacaResep(ctx: Context, id: String): Resep? =
         File(folderResep(ctx), "$id.json").takeIf { it.exists() }
-            ?.let { runCatching { id.racik.editor.model.Resep.dariJson(JSONObject(it.readText())) }.getOrNull() }
+            ?.let { runCatching { Resep.dariJson(JSONObject(it.readText())) }.getOrNull() }
 
-    fun simpanResep(ctx: Context, r: id.racik.editor.model.Resep) {
+    fun simpanResep(ctx: Context, r: Resep) {
         File(folderResep(ctx), "${r.id}.json").writeText(r.keJson().toString())
     }
 
