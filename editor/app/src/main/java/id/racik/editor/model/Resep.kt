@@ -33,6 +33,8 @@ data class Resep(
     /** 0 kecil, 1 sedang, 2 besar. */
     val ukuranTeks: Int = 1,
     val logoUri: String? = null,
+    /** true = logo berupa video yang diputar berulang. */
+    val logoVideo: Boolean = false,
     val sudutLogo: Sudut = Sudut.KANAN_BAWAH,
     val ukuranLogo: Int = 1,
     val resolusi: Int = 1080,
@@ -65,7 +67,7 @@ data class Resep(
         .put("volumeMusik", volumeMusik.toDouble())
         .put("teksAktif", teksAktif).put("teksNamaBerkas", teksNamaBerkas).put("teks", teks)
         .put("posisiTeks", posisiTeks.name).put("ukuranTeks", ukuranTeks)
-        .put("logoUri", logoUri ?: "").put("sudutLogo", sudutLogo.name).put("ukuranLogo", ukuranLogo)
+        .put("logoUri", logoUri ?: "").put("logoVideo", logoVideo).put("sudutLogo", sudutLogo.name).put("ukuranLogo", ukuranLogo)
         .put("resolusi", resolusi).put("fps", fps)
 
     companion object {
@@ -93,6 +95,7 @@ data class Resep(
             posisiTeks = enumDari(o.optString("posisiTeks"), Posisi.ATAS),
             ukuranTeks = o.optInt("ukuranTeks", 1),
             logoUri = o.optString("logoUri").ifBlank { null },
+            logoVideo = o.optBoolean("logoVideo"),
             sudutLogo = enumDari(o.optString("sudutLogo"), Sudut.KANAN_BAWAH),
             ukuranLogo = o.optInt("ukuranLogo", 1),
             resolusi = o.optInt("resolusi", 1080),

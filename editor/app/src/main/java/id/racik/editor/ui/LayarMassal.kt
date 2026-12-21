@@ -152,7 +152,7 @@ private fun LayarResep(resep: Resep, sumber: List<Klip>, onUbah: (Resep) -> Unit
                 BarisResep("speed", "Kecepatan", formatKecepatan(resep.kecepatan)) { lembar = Lembar.KECEPATAN }
                 BarisResep("vol", "Suara", ringkasSuara(resep)) { lembar = Lembar.SUARA }
                 BarisResep("edit", "Teks", if (!resep.teksAktif) "tidak ada" else if (resep.teksNamaBerkas) "nama berkas · ${resep.posisiTeks.label.lowercase()}" else "\"${resep.teks.take(16)}\" · ${resep.posisiTeks.label.lowercase()}") { lembar = Lembar.TEKS }
-                BarisResep("photo", "Logo", if (resep.logoUri == null) "tidak ada" else resep.sudutLogo.label.lowercase()) { lembar = Lembar.LOGO }
+                BarisResep("photo", "Logo", if (resep.logoUri == null) "tidak ada" else (if (resep.logoVideo) "video · " else "") + resep.sudutLogo.label.lowercase()) { lembar = Lembar.LOGO }
                 BarisResep("film", "Hasil", "${if (resep.resolusi == 1440) "2K" else if (resep.resolusi == 2160) "4K" else "${resep.resolusi}p"} · ${resep.fps} fps") { lembar = Lembar.HASIL }
             }
             Column(Modifier.fillMaxWidth().background(Warna.P1).padding(16.dp)) {
@@ -504,12 +504,13 @@ private fun ColumnScope.IsiLogo(r: Resep, onUbah: (Resep) -> Unit) {
     val pilih = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            onUbah(r.copy(logoUri = uri.toString()))
+            val video = ctx.contentResolver.getType(uri)?.startsWith("video/") == true
+            onUbah(r.copy(logoUri = uri.toString(), logoVideo = video))
         }
     }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Warna.P2)
-            .clickable { pilih.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            .clickable { pilih.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -517,16 +518,16 @@ private fun ColumnScope.IsiLogo(r: Resep, onUbah: (Resep) -> Unit) {
             AsyncImage(Uri.parse(r.logoUri), null, Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Fit)
         } else Ik("photo", 24.dp, Warna.Teks2)
         Spacer(Modifier.width(12.dp))
-        T(if (r.logoUri != null) "Ganti logo" else "Pilih logo dari galeri", 14, FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        T(if (r.logoUri != null) (if (r.logoVideo) "Ganti logo (video)" else "Ganti logo") else "Pilih logo: gambar atau video", 14, FontWeight.SemiBold, modifier = Modifier.weight(1f))
         if (r.logoUri != null) {
-            Box(Modifier.size(28.dp).clip(CircleShape).clickable { onUbah(r.copy(logoUri = null)) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(28.dp).clip(CircleShape).clickable { onUbah(r.copy(logoUri = null, logoVideo = false)) }, contentAlignment = Alignment.Center) {
                 Ik("x", 16.dp, Warna.Teks2)
             }
         }
     }
     if (r.logoUri == null) {
         Spacer(Modifier.height(8.dp))
-        T("Logo PNG dengan latar transparan hasilnya paling rapi.", 12, FontWeight.Medium, Warna.Teks3)
+        T("Logo PNG dengan latar transparan hasilnya paling rapi. Logo video diputar berulang (6 detik pertama).", 12, FontWeight.Medium, Warna.Teks3, baris = 3)
         return
     }
     Spacer(Modifier.height(12.dp))

@@ -102,6 +102,7 @@ object PemrosesMassal {
     private var lamaTotal = 0L
     private var jumlahSelesai = 0
     private var hentikan: (() -> Unit)? = null
+    private var logoCache: Pair<String, List<Bitmap>>? = null
 
     fun hitungTugas(resep: Resep, sumber: List<Klip>): List<Tugas> {
         val hasil = ArrayList<Tugas>()
@@ -179,6 +180,16 @@ object PemrosesMassal {
             return
         }
         _keadaan.value = k.copy(berjalan = true)
+        val logo = k.resep.logoUri
+        if (k.resep.logoVideo && logo != null && logoCache?.first != logo) {
+            // ambil bingkai logo video sekali saja, di thread latar
+            Thread {
+                val bingkai = ambilBingkaiLogo(ctx, Uri.parse(logo))
+                logoCache = logo to bingkai
+                handler.post { jalankan(ctx, onProgres, onBerhenti) }
+            }.start()
+            return
+        }
         ubahTugas(berikut.nomor) { it.copy(status = StatusTugas.JALAN, persen = 0) }
         mulaiTugas = System.currentTimeMillis()
 
@@ -253,7 +264,10 @@ object PemrosesMassal {
             }
         }
         val lapisan = gambarLapisan(ctx, r, t, w, h)
-        if (lapisan != null) {
+        val bingkaiLogo = if (r.logoVideo) logoCache?.takeIf { it.first == r.logoUri }?.second.orEmpty() else emptyList()
+        if (bingkaiLogo.isNotEmpty()) {
+            video += OverlayEffect(ImmutableList.of<TextureOverlay>(LogoBergerak(bingkaiLogo, 12f, lapisan, w, h, kotakLogo(r, w, h, bingkaiLogo[0]))))
+        } else if (lapisan != null) {
             video += OverlayEffect(ImmutableList.of<TextureOverlay>(BitmapOverlay.createStaticBitmapOverlay(lapisan)))
         }
         val bisu = r.volumeAsli <= 0.001f
@@ -292,7 +306,6 @@ object PemrosesMassal {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     handler.removeCallbacksAndMessages(null)
                     transformer = null
-                    lapisan?.recycle()
                     try {
                         simpanVideoKeGaleri(ctx, keluar, t.judul, folder)
                         keluar.delete()
@@ -306,7 +319,6 @@ object PemrosesMassal {
                 override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                     handler.removeCallbacksAndMessages(null)
                     transformer = null
-                    lapisan?.recycle()
                     keluar.delete()
                     onGagal(exportException.message ?: exportException.errorCodeName)
                 }
@@ -337,22 +349,81 @@ object PemrosesMassal {
             r.teksNamaBerkas -> t?.judul ?: "Nama berkas"
             else -> r.teks
         }.trim()
-        val logo = r.logoUri?.let { bacaGambar(ctx, Uri.parse(it), (w * 0.4f).toInt()) }
+        val logo = if (r.logoVideo) null else r.logoUri?.let { bacaGambar(ctx, Uri.parse(it), (w * 0.4f).toInt()) }
         if (teks.isEmpty() && logo == null) return null
 
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         if (teks.isNotEmpty()) gambarTeks(ctx, c, teks, r, w, h)
         if (logo != null) {
-            val lebar = w * listOf(0.12f, 0.18f, 0.26f)[r.ukuranLogo.coerceIn(0, 2)]
-            val tinggi = lebar * logo.height / logo.width
-            val tepi = w * 0.045f
-            val x = if (r.sudutLogo == Sudut.KIRI_ATAS || r.sudutLogo == Sudut.KIRI_BAWAH) tepi else w - tepi - lebar
-            val y = if (r.sudutLogo == Sudut.KIRI_ATAS || r.sudutLogo == Sudut.KANAN_ATAS) h * 0.06f else h - h * 0.06f - tinggi
-            c.drawBitmap(logo, null, RectF(x, y, x + lebar, y + tinggi), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            c.drawBitmap(logo, null, kotakLogo(r, w, h, logo), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
             logo.recycle()
         }
         return bmp
+    }
+
+    private fun kotakLogo(r: Resep, w: Int, h: Int, contoh: Bitmap): RectF {
+        val lebar = w * listOf(0.12f, 0.18f, 0.26f)[r.ukuranLogo.coerceIn(0, 2)]
+        val tinggi = lebar * contoh.height / contoh.width.coerceAtLeast(1)
+        val tepi = w * 0.045f
+        val x = if (r.sudutLogo == Sudut.KIRI_ATAS || r.sudutLogo == Sudut.KIRI_BAWAH) tepi else w - tepi - lebar
+        val y = if (r.sudutLogo == Sudut.KIRI_ATAS || r.sudutLogo == Sudut.KANAN_ATAS) h * 0.06f else h - h * 0.06f - tinggi
+        return RectF(x, y, x + lebar, y + tinggi)
+    }
+
+    /** Bingkai logo video: maksimal 6 detik pertama, 12 bingkai per detik, lebar 360 px. */
+    fun ambilBingkaiLogo(ctx: Context, uri: Uri): List<Bitmap> {
+        val r = android.media.MediaMetadataRetriever()
+        return try {
+            r.setDataSource(ctx, uri)
+            val dur = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val n = ((minOf(dur, 6000L) * 12) / 1000).toInt().coerceIn(1, 72)
+            (0 until n).mapNotNull { j ->
+                val t = j * 1_000_000L / 12
+                val b = r.getFrameAtTime(t, android.media.MediaMetadataRetriever.OPTION_CLOSEST) ?: return@mapNotNull null
+                if (b.width <= 360) b else {
+                    val kecil = Bitmap.createScaledBitmap(b, 360, (360f * b.height / b.width).toInt().coerceAtLeast(1), true)
+                    b.recycle()
+                    kecil
+                }
+            }
+        } catch (e: Exception) {
+            emptyList()
+        } finally {
+            runCatching { r.release() }
+        }
+    }
+
+    /** Logo video: tiap pergantian bingkai digambar ulang ke salah satu dari dua kanvas seukuran video. */
+    private class LogoBergerak(
+        private val bingkai: List<Bitmap>,
+        private val fpsLogo: Float,
+        private val dasar: Bitmap?,
+        w: Int,
+        h: Int,
+        private val kotak: RectF,
+    ) : BitmapOverlay() {
+        private val kanvas = arrayOf(
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888),
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888),
+        )
+        private val cat = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private var terakhir = -1
+        private var giliran = 0
+
+        override fun getBitmap(presentationTimeUs: Long): Bitmap {
+            val i = ((presentationTimeUs.coerceAtLeast(0) / 1_000_000.0 * fpsLogo).toLong() % bingkai.size).toInt()
+            if (i != terakhir) {
+                giliran = 1 - giliran
+                val b = kanvas[giliran]
+                b.eraseColor(Color.TRANSPARENT)
+                val c = Canvas(b)
+                dasar?.let { c.drawBitmap(it, 0f, 0f, null) }
+                c.drawBitmap(bingkai[i], null, kotak, cat)
+                terakhir = i
+            }
+            return kanvas[giliran]
+        }
     }
 
     private fun gambarTeks(ctx: Context, c: Canvas, teks: String, r: Resep, w: Int, h: Int) {
