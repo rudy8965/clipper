@@ -1,0 +1,403 @@
+package id.racik.editor.media
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
+import androidx.media3.common.audio.ChannelMixingMatrix
+import androidx.media3.common.audio.SonicAudioProcessor
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.FrameDropEffect
+import androidx.media3.effect.GaussianBlurWithFrameOverlaid
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.Presentation
+import androidx.media3.effect.SpeedChangeEffect
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultEncoderFactory
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.ProgressHolder
+import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.VideoEncoderSettings
+import com.google.common.collect.ImmutableList
+import id.racik.editor.LayananMassal
+import id.racik.editor.R
+import id.racik.editor.model.Isi
+import id.racik.editor.model.Klip
+import id.racik.editor.model.Posisi
+import id.racik.editor.model.Rasio
+import id.racik.editor.model.Resep
+import id.racik.editor.model.Sudut
+import id.racik.editor.model.ukuranUntuk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class StatusTugas { ANTRE, JALAN, SELESAI, GAGAL }
+
+/** Satu video hasil: satu potongan dari satu video sumber. */
+data class Tugas(
+    val nomor: Int,
+    val sumber: Klip,
+    val mulaiMs: Long,
+    val akhirMs: Long,
+    val bagian: Int,
+    val jumlahBagian: Int,
+    val status: StatusTugas = StatusTugas.ANTRE,
+    val persen: Int = 0,
+    val pesan: String? = null,
+) {
+    val judul: String get() = if (jumlahBagian > 1) "${sumber.nama} (${bagian}/$jumlahBagian)" else sumber.nama
+}
+
+data class KeadaanMassal(
+    val resep: Resep,
+    val tugas: List<Tugas>,
+    val folder: String,
+    val berjalan: Boolean = false,
+    val dijeda: Boolean = false,
+    val dibatalkan: Boolean = false,
+    /** rata-rata lama satu tugas (ms), untuk perkiraan sisa waktu. */
+    val rataMs: Long = 0,
+) {
+    val selesai: Int get() = tugas.count { it.status == StatusTugas.SELESAI }
+    val gagal: Int get() = tugas.count { it.status == StatusTugas.GAGAL }
+    val sisa: Int get() = tugas.count { it.status == StatusTugas.ANTRE || it.status == StatusTugas.JALAN }
+    val tuntas: Boolean get() = sisa == 0 || dibatalkan
+}
+
+/** Menjalankan satu resep ke banyak video di HP, satu per satu, di layanan latar. */
+object PemrosesMassal {
+    private val _keadaan = MutableStateFlow<KeadaanMassal?>(null)
+    val keadaan: StateFlow<KeadaanMassal?> = _keadaan
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var transformer: Transformer? = null
+    private var mulaiTugas = 0L
+    private var lamaTotal = 0L
+    private var jumlahSelesai = 0
+    private var hentikan: (() -> Unit)? = null
+
+    fun hitungTugas(resep: Resep, sumber: List<Klip>): List<Tugas> {
+        val hasil = ArrayList<Tugas>()
+        for (k in sumber) {
+            val pot = resep.potongan(k.durasiAsliMs)
+            pot.forEachIndexed { i, (a, b) ->
+                hasil += Tugas(hasil.size, k, a, b, i + 1, pot.size)
+            }
+        }
+        return hasil
+    }
+
+    fun mulai(ctx: Context, resep: Resep, sumber: List<Klip>) {
+        if (_keadaan.value?.berjalan == true) return
+        val folder = "Racik/Massal_" + SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+        _keadaan.value = KeadaanMassal(resep, hitungTugas(resep, sumber), folder)
+        lamaTotal = 0
+        jumlahSelesai = 0
+        nyalakanLayanan(ctx)
+    }
+
+    private fun nyalakanLayanan(ctx: Context) {
+        val i = Intent(ctx, LayananMassal::class.java)
+        ContextCompat.startForegroundService(ctx, i)
+    }
+
+    fun jeda() {
+        _keadaan.value = _keadaan.value?.copy(dijeda = true)
+    }
+
+    fun lanjut(ctx: Context) {
+        val k = _keadaan.value ?: return
+        _keadaan.value = k.copy(dijeda = false)
+        if (!k.berjalan) nyalakanLayanan(ctx)
+    }
+
+    fun batal() {
+        val k = _keadaan.value ?: return
+        _keadaan.value = k.copy(
+            dibatalkan = true,
+            tugas = k.tugas.map { if (it.status == StatusTugas.JALAN) it.copy(status = StatusTugas.ANTRE, persen = 0) else it },
+        )
+        handler.removeCallbacksAndMessages(null)
+        transformer?.cancel()
+        transformer = null
+        _keadaan.value = _keadaan.value?.copy(berjalan = false)
+        hentikan?.let { handler.post(it) }
+        hentikan = null
+    }
+
+    /** Tutup hasil yang sudah selesai supaya bisa mulai resep baru. */
+    fun bersihkan() {
+        if (_keadaan.value?.berjalan == true) return
+        _keadaan.value = null
+    }
+
+    private fun ubahTugas(nomor: Int, f: (Tugas) -> Tugas) {
+        val k = _keadaan.value ?: return
+        _keadaan.value = k.copy(tugas = k.tugas.map { if (it.nomor == nomor) f(it) else it })
+    }
+
+    /** Dipanggil layanan di thread utama. onBerhenti dipanggil saat tidak ada tugas lagi atau dijeda/dibatalkan. */
+    fun jalankan(ctx: Context, onProgres: (KeadaanMassal) -> Unit, onBerhenti: () -> Unit) {
+        hentikan = onBerhenti
+        val k = _keadaan.value
+        if (k == null || k.dibatalkan || k.dijeda) {
+            _keadaan.value = k?.copy(berjalan = false)
+            onBerhenti()
+            return
+        }
+        val berikut = k.tugas.firstOrNull { it.status == StatusTugas.ANTRE }
+        if (berikut == null) {
+            _keadaan.value = k.copy(berjalan = false)
+            onBerhenti()
+            return
+        }
+        _keadaan.value = k.copy(berjalan = true)
+        ubahTugas(berikut.nomor) { it.copy(status = StatusTugas.JALAN, persen = 0) }
+        mulaiTugas = System.currentTimeMillis()
+
+        val lanjutkan = { jalankan(ctx, onProgres, onBerhenti) }
+        try {
+            kerjakan(ctx, k.resep, berikut, k.folder,
+                onPersen = { p ->
+                    ubahTugas(berikut.nomor) { it.copy(persen = p) }
+                    _keadaan.value?.let(onProgres)
+                },
+                onSelesai = {
+                    lamaTotal += System.currentTimeMillis() - mulaiTugas
+                    jumlahSelesai++
+                    ubahTugas(berikut.nomor) { it.copy(status = StatusTugas.SELESAI, persen = 100) }
+                    _keadaan.value = _keadaan.value?.copy(rataMs = lamaTotal / jumlahSelesai)
+                    _keadaan.value?.let(onProgres)
+                    handler.post { lanjutkan() }
+                },
+                onGagal = { pesan ->
+                    if (_keadaan.value?.dibatalkan != true) {
+                        ubahTugas(berikut.nomor) { it.copy(status = StatusTugas.GAGAL, pesan = pesan) }
+                    }
+                    _keadaan.value?.let(onProgres)
+                    handler.post { lanjutkan() }
+                },
+            )
+        } catch (e: Throwable) {
+            ubahTugas(berikut.nomor) { it.copy(status = StatusTugas.GAGAL, pesan = e.message ?: e.javaClass.simpleName) }
+            handler.post { lanjutkan() }
+        }
+    }
+
+    private fun kerjakan(
+        ctx: Context,
+        r: Resep,
+        t: Tugas,
+        folder: String,
+        onPersen: (Int) -> Unit,
+        onSelesai: () -> Unit,
+        onGagal: (String) -> Unit,
+    ) {
+        val k = t.sumber
+        val rasio = if (r.rasio == Rasio.ASLI) k.rasio else r.rasio.w.toFloat() / r.rasio.h
+        val (w, h) = ukuranUntuk(rasio, r.resolusi)
+
+        // video utama
+        val mi = MediaItem.Builder().setUri(k.uri)
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder().setStartPositionMs(t.mulaiMs).setEndPositionMs(t.akhirMs).build()
+            ).build()
+        val video = ArrayList<Effect>()
+        val audio = ArrayList<AudioProcessor>()
+        if (r.kecepatan != 1f) {
+            video += SpeedChangeEffect(r.kecepatan)
+            audio += SonicAudioProcessor().apply {
+                setSpeed(r.kecepatan)
+                setPitch(if (r.jagaNada) 1f else r.kecepatan)
+            }
+        }
+        video += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
+        when (r.isi) {
+            Isi.PENUHI -> video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+            Isi.MUAT -> video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT)
+            Isi.BURAM -> {
+                // bingkai diregangkan memenuhi layar lalu diburamkan; video asli ditaruh utuh di tengah
+                video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_STRETCH_TO_FIT)
+                val a = k.rasio
+                val b = w.toFloat() / h
+                val sx = if (a >= b) 1f else a / b
+                val sy = if (a >= b) b / a else 1f
+                video += GaussianBlurWithFrameOverlaid(28f, sx, sy)
+            }
+        }
+        val lapisan = gambarLapisan(ctx, r, t, w, h)
+        if (lapisan != null) {
+            video += OverlayEffect(ImmutableList.of(BitmapOverlay.createStaticBitmapOverlay(lapisan)))
+        }
+        val bisu = r.volumeAsli <= 0.001f
+        if (!bisu && r.volumeAsli != 1f) audio += pengeras(r.volumeAsli)
+        val utama = EditedMediaItem.Builder(mi)
+            .setRemoveAudio(bisu)
+            .setEffects(Effects(audio, video))
+            .build()
+
+        val urutan = ArrayList<EditedMediaItemSequence>()
+        urutan += EditedMediaItemSequence(listOf(utama))
+        val musik = r.musikUri
+        if (musik != null && r.volumeMusik > 0.001f) {
+            val m = EditedMediaItem.Builder(MediaItem.fromUri(musik))
+                .setRemoveVideo(true)
+                .setEffects(Effects(listOf<AudioProcessor>(pengeras(r.volumeMusik)), emptyList()))
+                .build()
+            urutan += EditedMediaItemSequence(listOf(m), true)
+        }
+        val composition = Composition.Builder(urutan)
+            .experimentalSetForceAudioTrack(true)
+            .build()
+
+        val bitrate = (w.toLong() * h * r.fps * 0.15).toInt().coerceIn(2_000_000, 60_000_000)
+        val keluar = File(File(ctx.cacheDir, "massal").apply { mkdirs() }, "t${t.nomor}_${System.currentTimeMillis()}.mp4")
+        val tr = Transformer.Builder(ctx)
+            .setVideoMimeType(MimeTypes.VIDEO_H264)
+            .setAudioMimeType(MimeTypes.AUDIO_AAC)
+            .setEncoderFactory(
+                DefaultEncoderFactory.Builder(ctx)
+                    .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(bitrate).build())
+                    .setEnableFallback(true)
+                    .build()
+            )
+            .addListener(object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    handler.removeCallbacksAndMessages(null)
+                    transformer = null
+                    lapisan?.recycle()
+                    try {
+                        simpanVideoKeGaleri(ctx, keluar, t.judul, folder)
+                        keluar.delete()
+                        onSelesai()
+                    } catch (e: Exception) {
+                        keluar.delete()
+                        onGagal("Gagal disimpan ke galeri: ${e.message}")
+                    }
+                }
+
+                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    handler.removeCallbacksAndMessages(null)
+                    transformer = null
+                    lapisan?.recycle()
+                    keluar.delete()
+                    onGagal(exportException.message ?: exportException.errorCodeName)
+                }
+            })
+            .build()
+        transformer = tr
+        tr.start(composition, keluar.absolutePath)
+        val holder = ProgressHolder()
+        val tik = object : Runnable {
+            override fun run() {
+                val x = transformer ?: return
+                if (x.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) onPersen(holder.progress)
+                handler.postDelayed(this, 400)
+            }
+        }
+        handler.post(tik)
+    }
+
+    private fun pengeras(v: Float): AudioProcessor = ChannelMixingAudioProcessor().apply {
+        putChannelMixingMatrix(ChannelMixingMatrix.create(1, 2).scaleBy(v))
+        putChannelMixingMatrix(ChannelMixingMatrix.create(2, 2).scaleBy(v))
+    }
+
+    /** Teks judul dan logo digambar di satu bitmap transparan seukuran video. */
+    fun gambarLapisan(ctx: Context, r: Resep, t: Tugas?, w: Int, h: Int): Bitmap? {
+        val teks = when {
+            !r.teksAktif -> ""
+            r.teksNamaBerkas -> t?.judul ?: "Nama berkas"
+            else -> r.teks
+        }.trim()
+        val logo = r.logoUri?.let { bacaGambar(ctx, Uri.parse(it), (w * 0.4f).toInt()) }
+        if (teks.isEmpty() && logo == null) return null
+
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        if (teks.isNotEmpty()) gambarTeks(ctx, c, teks, r, w, h)
+        if (logo != null) {
+            val lebar = w * listOf(0.12f, 0.18f, 0.26f)[r.ukuranLogo.coerceIn(0, 2)]
+            val tinggi = lebar * logo.height / logo.width
+            val tepi = w * 0.045f
+            val x = if (r.sudutLogo == Sudut.KIRI_ATAS || r.sudutLogo == Sudut.KIRI_BAWAH) tepi else w - tepi - lebar
+            val y = if (r.sudutLogo == Sudut.KIRI_ATAS || r.sudutLogo == Sudut.KANAN_ATAS) h * 0.06f else h - h * 0.06f - tinggi
+            c.drawBitmap(logo, null, RectF(x, y, x + lebar, y + tinggi), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            logo.recycle()
+        }
+        return bmp
+    }
+
+    private fun gambarTeks(ctx: Context, c: Canvas, teks: String, r: Resep, w: Int, h: Int) {
+        val ukuran = w * listOf(0.045f, 0.06f, 0.08f)[r.ukuranTeks.coerceIn(0, 2)]
+        val cat = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = ukuran
+            typeface = ResourcesCompat.getFont(ctx, R.font.inter_extrabold)
+        }
+        val lebarMaks = (w * 0.84f).toInt()
+        val tata = if (Build.VERSION.SDK_INT >= 23) {
+            StaticLayout.Builder.obtain(teks, 0, teks.length, cat, lebarMaks)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setMaxLines(3)
+                .setEllipsize(android.text.TextUtils.TruncateAt.END)
+                .build()
+        } else {
+            @Suppress("DEPRECATION")
+            StaticLayout(teks, cat, lebarMaks, Layout.Alignment.ALIGN_CENTER, 1f, 0f, false)
+        }
+        var lebarIsi = 0f
+        for (i in 0 until tata.lineCount) lebarIsi = maxOf(lebarIsi, tata.getLineWidth(i))
+        val pad = ukuran * 0.45f
+        val kotakW = lebarIsi + pad * 2
+        val kotakH = tata.height + pad * 2
+        val tengahY = when (r.posisiTeks) {
+            Posisi.ATAS -> h * 0.14f
+            Posisi.TENGAH -> h * 0.5f
+            Posisi.BAWAH -> h * 0.78f
+        }
+        val kiri = (w - kotakW) / 2
+        val atas = tengahY - kotakH / 2
+        val latar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 0, 0, 0) }
+        c.drawRoundRect(RectF(kiri, atas, kiri + kotakW, atas + kotakH), ukuran * 0.35f, ukuran * 0.35f, latar)
+        c.save()
+        c.translate((w - lebarMaks) / 2f, atas + pad)
+        tata.draw(c)
+        c.restore()
+    }
+
+    fun bacaGambar(ctx: Context, uri: Uri, maks: Int): Bitmap? = runCatching {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o) }
+        var s = 1
+        while (o.outWidth / (s * 2) >= maks) s *= 2
+        val o2 = BitmapFactory.Options().apply { inSampleSize = s }
+        ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o2) }
+    }.getOrNull()
+}

@@ -58,13 +58,12 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun LayarBeranda(onBaru: () -> Unit, onBuka: (String) -> Unit) {
+fun LayarBeranda(onBaru: () -> Unit, onBuka: (String) -> Unit, onMassal: (String?) -> Unit) {
     val ctx = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
     var daftar by remember { mutableStateOf<List<Proyek>?>(null) }
     var muat by remember { mutableIntStateOf(0) }
     LaunchedEffect(muat) { daftar = withContext(Dispatchers.IO) { Gudang.semua(ctx) } }
-    val segera = { Toast.makeText(ctx, "Segera hadir di tahap 4", Toast.LENGTH_SHORT).show() }
 
     Column(Modifier.fillMaxSize().background(Warna.Latar)) {
         Box(Modifier.weight(1f)) {
@@ -75,7 +74,7 @@ fun LayarBeranda(onBaru: () -> Unit, onBuka: (String) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    item(span = { GridItemSpan(2) }) { Kepala(onBaru, segera) }
+                    item(span = { GridItemSpan(2) }) { Kepala(onBaru, { onMassal(null) }, { tab = 1 }) }
                     val isi = daftar
                     if (isi != null && isi.isEmpty()) {
                         item(span = { GridItemSpan(2) }) {
@@ -86,13 +85,10 @@ fun LayarBeranda(onBaru: () -> Unit, onBuka: (String) -> Unit) {
                         KartuProyek(p, onBuka = { onBuka(p.id) }, onBerubah = { muat++ })
                     }
                 }
-                1 -> Info(
-                    "layers", "Edit massal",
-                    "Hadir di tahap 4: satu resep edit (rasio, kecepatan, teks, musik, filter) diterapkan ke ratusan video sekaligus, diproses di GitHub.",
-                )
+                1 -> DaftarResep(onMulai = onMassal)
                 else -> Info(
                     "user", "Racik ${BuildConfig.VERSION_NAME}",
-                    "Editor video tahap 1. Hasil ekspor tersimpan di galeri, folder Movies/Racik. Proyek disimpan otomatis di HP.",
+                    "Editor video dan edit massal. Hasil ekspor tersimpan di galeri, folder Movies/Racik. Proyek dan resep disimpan otomatis di HP.",
                 )
             }
         }
@@ -114,7 +110,7 @@ fun LayarBeranda(onBaru: () -> Unit, onBuka: (String) -> Unit) {
 }
 
 @Composable
-private fun Kepala(onBaru: () -> Unit, segera: () -> Unit) {
+private fun Kepala(onBaru: () -> Unit, onMassal: () -> Unit, onResep: () -> Unit) {
     Column {
         Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(Warna.GradasiMiring), contentAlignment = Alignment.Center) {
@@ -141,8 +137,8 @@ private fun Kepala(onBaru: () -> Unit, segera: () -> Unit) {
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KartuKecil("layers", "Edit massal", "1 resep, ratusan video", Modifier.weight(1f), segera)
-            KartuKecil("wand", "Resep saya", "Simpan gaya edit", Modifier.weight(1f), segera)
+            KartuKecil("layers", "Edit massal", "1 resep, ratusan video", Modifier.weight(1f), onMassal)
+            KartuKecil("wand", "Resep saya", "Simpan gaya edit", Modifier.weight(1f), onResep)
         }
         Spacer(Modifier.height(22.dp))
         T("Proyek terbaru", 18, FontWeight.Bold)
@@ -161,9 +157,7 @@ private fun KartuKecil(ikon: String, judul: String, sub: String, modifier: Modif
                 Ik(ikon, 22.dp, Warna.Aksen)
             }
             Spacer(Modifier.weight(1f))
-            Box(Modifier.clip(RoundedCornerShape(11.dp)).background(Color(0xFF2A1E1A)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-                T("Segera", 11, FontWeight.Bold, Warna.Aksen)
-            }
+            Ik("right", 18.dp, Warna.Teks3)
         }
         Spacer(Modifier.height(12.dp))
         T(judul, 15, FontWeight.Bold)

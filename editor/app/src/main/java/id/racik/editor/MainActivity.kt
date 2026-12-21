@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import id.racik.editor.data.Gudang
 import id.racik.editor.editor.LayarEditor
 import id.racik.editor.model.Proyek
+import id.racik.editor.ui.AlurMassal
 import id.racik.editor.ui.LayarBeranda
 import id.racik.editor.ui.LayarGaleri
 import id.racik.editor.ui.TemaRacik
@@ -45,7 +46,11 @@ private fun Aplikasi() {
     var layar by rememberSaveable { mutableStateOf("") }
     Box(Modifier.fillMaxSize().background(Warna.Latar).systemBarsPadding()) {
         when (layar) {
-            "" -> LayarBeranda(onBaru = { layar = "+" }, onBuka = { layar = it })
+            "" -> LayarBeranda(
+                onBaru = { layar = "+" },
+                onBuka = { layar = it },
+                onMassal = { id -> layar = "m:" + (id ?: "") },
+            )
             "+" -> {
                 BackHandler { layar = "" }
                 LayarGaleri(
@@ -57,11 +62,15 @@ private fun Aplikasi() {
                     },
                 )
             }
-            else -> {
+            else -> { if (layar.startsWith("m:")) {
+                val idResep = layar.removePrefix("m:")
+                val resep = remember(idResep) { if (idResep.isBlank()) null else Gudang.bacaResep(ctx, idResep) }
+                AlurMassal(resep, onKeluar = { layar = "" })
+            } else {
                 val id = layar
                 val p = remember(id) { Gudang.baca(ctx, id) }
                 if (p == null) layar = "" else LayarEditor(p, onKeluar = { layar = "" })
-            }
+            } }
         }
     }
 }

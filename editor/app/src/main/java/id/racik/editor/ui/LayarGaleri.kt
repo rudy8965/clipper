@@ -74,7 +74,13 @@ private fun izinDiminta(): Array<String> = when {
 }
 
 @Composable
-fun LayarGaleri(onTutup: () -> Unit, onSelesai: (List<Klip>) -> Unit) {
+fun LayarGaleri(
+    onTutup: () -> Unit,
+    onSelesai: (List<Klip>) -> Unit,
+    judul: String = "Pilih dari galeri",
+    labelTombol: String = "Tambah",
+    hanyaVideo: Boolean = false,
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     fun punyaIzin() = izinDiminta().any {
@@ -86,9 +92,11 @@ fun LayarGaleri(onTutup: () -> Unit, onSelesai: (List<Klip>) -> Unit) {
     var muatUlang by remember { mutableIntStateOf(0) }
     var semua by remember { mutableStateOf<List<Media>?>(null) }
     var tab by remember { mutableIntStateOf(1) }
+    if (hanyaVideo && tab != 1) tab = 1
     var album by remember { mutableStateOf<String?>(null) }
     var menuAlbum by remember { mutableStateOf(false) }
     var sibuk by remember { mutableStateOf(false) }
+    var dibaca by remember { mutableIntStateOf(0) }
     val dipilih = remember { mutableStateListOf<Media>() }
 
     val minta = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -101,7 +109,11 @@ fun LayarGaleri(onTutup: () -> Unit, onSelesai: (List<Klip>) -> Unit) {
         if (sibuk) return
         sibuk = true
         scope.launch {
-            val klip = withContext(Dispatchers.IO) { uris.mapNotNull { Galeri.keKlip(ctx, it) } }
+            dibaca = 0
+            val klip = withContext(Dispatchers.IO) {
+                uris.mapNotNull { u -> Galeri.keKlip(ctx, u).also { dibaca++ } }
+                    .filter { !hanyaVideo || !it.foto }
+            }
             sibuk = false
             if (klip.isEmpty()) Toast.makeText(ctx, "Berkas tidak bisa dibaca", Toast.LENGTH_SHORT).show()
             else {
@@ -111,10 +123,14 @@ fun LayarGaleri(onTutup: () -> Unit, onSelesai: (List<Klip>) -> Unit) {
         }
     }
 
-    val pemilihSistem = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(100)) { uris ->
+    val pemilihSistem = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(500)) { uris ->
         if (uris.isNotEmpty()) selesai(uris)
     }
-    fun bukaPemilihSistem() = pemilihSistem.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+    fun bukaPemilihSistem() = pemilihSistem.launch(
+        PickVisualMediaRequest(
+            if (hanyaVideo) ActivityResultContracts.PickVisualMedia.VideoOnly else ActivityResultContracts.PickVisualMedia.ImageAndVideo
+        )
+    )
 
     LaunchedEffect(Unit) { if (!izin) minta.launch(izinDiminta()) }
     LaunchedEffect(izin, muatUlang) {
@@ -130,15 +146,25 @@ fun LayarGaleri(onTutup: () -> Unit, onSelesai: (List<Klip>) -> Unit) {
     Column(Modifier.fillMaxSize().background(Warna.Latar)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(36.dp).clip(CircleShape).clickable { onTutup() }, contentAlignment = Alignment.Center) { Ik("x", 26.dp) }
-            T("Pilih dari galeri", 17, FontWeight.Bold, modifier = Modifier.weight(1f), rata = androidx.compose.ui.text.style.TextAlign.Center)
-            Box(Modifier.size(36.dp).clip(CircleShape).clickable { bukaPemilihSistem() }, contentAlignment = Alignment.Center) { Ik("photo", 22.dp, Warna.Teks2) }
+            T(judul, 17, FontWeight.Bold, modifier = Modifier.weight(1f), rata = androidx.compose.ui.text.style.TextAlign.Center)
+            if (hanyaVideo) {
+                val semuaDipilih = daftar.isNotEmpty() && dipilih.size >= daftar.size && dipilih.containsAll(daftar)
+                Box(Modifier.clip(RoundedCornerShape(10.dp)).clickable {
+                    if (semuaDipilih) dipilih.clear() else { dipilih.clear(); dipilih.addAll(daftar) }
+                }.padding(6.dp)) {
+                    T(if (semuaDipilih) "Hapus pilihan" else "Pilih semua", 14, FontWeight.Bold, Warna.Aksen)
+                }
+            } else {
+                Box(Modifier.size(36.dp).clip(CircleShape).clickable { bukaPemilihSistem() }, contentAlignment = Alignment.Center) { Ik("photo", 22.dp, Warna.Teks2) }
+            }
         }
 
         // tab Semua / Video / Foto
         Row(
             Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Warna.P2).padding(2.dp)
         ) {
-            listOf("Semua", "Video", "Foto").forEachIndexed { i, s ->
+            (if (hanyaVideo) listOf("Video") else listOf("Semua", "Video", "Foto")).forEachIndexed { j, s ->
+                val i = if (hanyaVideo) 1 else j
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(18.dp))
                         .background(if (tab == i) Warna.P3 else Color.Transparent)
@@ -264,9 +290,13 @@ fun LayarGaleri(onTutup: () -> Unit, onSelesai: (List<Klip>) -> Unit) {
                     }
                     Spacer(Modifier.width(12.dp))
                     if (sibuk) {
-                        CircularProgressIndicator(Modifier.size(32.dp), color = Warna.Aksen)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(28.dp), color = Warna.Aksen)
+                            Spacer(Modifier.width(8.dp))
+                            T("$dibaca/${dipilih.size}", 13, FontWeight.Bold, Warna.Teks2)
+                        }
                     } else {
-                        TombolUtama("Tambah (${dipilih.size})", tinggi = 48.dp) { selesai(dipilih.map { it.uri }) }
+                        TombolUtama("$labelTombol (${dipilih.size})", tinggi = 48.dp) { selesai(dipilih.map { it.uri }) }
                     }
                 }
             }

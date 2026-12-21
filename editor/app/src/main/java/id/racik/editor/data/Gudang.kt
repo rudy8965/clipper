@@ -39,6 +39,25 @@ object Gudang {
         File(folder(ctx), "$id.json").delete()
     }
 
+    private fun folderResep(ctx: Context) = File(ctx.filesDir, "resep").apply { mkdirs() }
+
+    fun semuaResep(ctx: Context): List<id.racik.editor.model.Resep> =
+        folderResep(ctx).listFiles { f -> f.name.endsWith(".json") }.orEmpty()
+            .sortedByDescending { it.lastModified() }
+            .mapNotNull { f -> runCatching { id.racik.editor.model.Resep.dariJson(JSONObject(f.readText())) }.getOrNull() }
+
+    fun bacaResep(ctx: Context, id: String): id.racik.editor.model.Resep? =
+        File(folderResep(ctx), "$id.json").takeIf { it.exists() }
+            ?.let { runCatching { id.racik.editor.model.Resep.dariJson(JSONObject(it.readText())) }.getOrNull() }
+
+    fun simpanResep(ctx: Context, r: id.racik.editor.model.Resep) {
+        File(folderResep(ctx), "${r.id}.json").writeText(r.keJson().toString())
+    }
+
+    fun hapusResep(ctx: Context, id: String) {
+        File(folderResep(ctx), "$id.json").delete()
+    }
+
     fun namaBaru(): String =
         "Proyek " + SimpleDateFormat("d MMM HH.mm", Locale("id", "ID")).format(Date())
 }
@@ -100,6 +119,12 @@ object Galeri {
         return hasil.sortedByDescending { it.tanggal }
     }
 
+    fun namaBerkas(ctx: Context, uri: Uri): String = runCatching {
+        ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull()?.substringBeforeLast('.') ?: "video"
+
     /** Baca ukuran, rotasi dan durasi berkas, lalu jadikan klip. Dipanggil di thread latar. */
     fun keKlip(ctx: Context, uri: Uri): Klip? {
         val mime = ctx.contentResolver.getType(uri) ?: return null
@@ -120,7 +145,7 @@ object Galeri {
             }.getOrDefault(0)
             if (putar % 180 != 0) { val t = w; w = h; h = t }
             Klip(uri = uri.toString(), foto = true, mime = mime, durasiAsliMs = Klip.FOTO_BAWAAN_MS,
-                mulaiMs = 0, akhirMs = Klip.FOTO_BAWAAN_MS, lebar = w, tinggi = h)
+                mulaiMs = 0, akhirMs = Klip.FOTO_BAWAAN_MS, lebar = w, tinggi = h, nama = namaBerkas(ctx, uri))
         } else if (mime.startsWith("video/")) {
             val r = MediaMetadataRetriever()
             try {
@@ -132,7 +157,7 @@ object Galeri {
                 if (rot % 180 != 0) { val t = w; w = h; h = t }
                 if (dur <= 0) return null
                 Klip(uri = uri.toString(), foto = false, mime = mime, durasiAsliMs = dur,
-                    mulaiMs = 0, akhirMs = dur, lebar = w, tinggi = h)
+                    mulaiMs = 0, akhirMs = dur, lebar = w, tinggi = h, nama = namaBerkas(ctx, uri))
             } catch (e: Exception) {
                 null
             } finally {

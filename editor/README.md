@@ -14,11 +14,16 @@ Aplikasi edit video bergaya editor modern, terpisah dari aplikasi Clipper. Video
 
 Mesinnya Media3 (ExoPlayer untuk pratinjau, Transformer untuk ekspor), tampilannya Jetpack Compose.
 
+## Edit massal
+
+- Pilih banyak video sekaligus (ada Pilih semua), lalu atur satu resep: rasio dan isi layar (penuhi, muat, latar buram), potong awal/akhir dan durasi maksimal (ambil awal atau bagi jadi beberapa), kecepatan, suara asli dan musik latar, teks judul (teks sendiri atau nama berkas), logo, resolusi dan fps.
+- Diproses di HP satu per satu oleh layanan latar (tetap jalan saat aplikasi ditinggal), dengan Jeda dan Batalkan. Hasil masuk galeri di Movies/Racik/Massal_<tanggal>.
+- Resep tersimpan dan bisa dipakai lagi dari tab Massal.
+
 ## Tahap berikutnya
 
 2. Teks, subtitle otomatis, musik.
 3. Filter, transisi, stiker, overlay, latar buram.
-4. Edit massal: satu resep untuk ratusan video, diproses di GitHub.
 
 ## Merakit
 

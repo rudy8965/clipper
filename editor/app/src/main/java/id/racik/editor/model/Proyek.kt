@@ -19,6 +19,7 @@ data class Klip(
     val jagaNada: Boolean = true,
     val volume: Float = 1f,
     val rotasi: Int = 0,
+    val nama: String = "",
 ) {
     val panjangMs: Long get() = akhirMs - mulaiMs
 
@@ -37,7 +38,7 @@ data class Klip(
         .put("durasiAsliMs", durasiAsliMs).put("mulaiMs", mulaiMs).put("akhirMs", akhirMs)
         .put("lebar", lebar).put("tinggi", tinggi)
         .put("kecepatan", kecepatan.toDouble()).put("jagaNada", jagaNada)
-        .put("volume", volume.toDouble()).put("rotasi", rotasi)
+        .put("volume", volume.toDouble()).put("rotasi", rotasi).put("nama", nama)
 
     companion object {
         const val FOTO_BAWAAN_MS = 3000L
@@ -57,6 +58,7 @@ data class Klip(
             jagaNada = o.optBoolean("jagaNada", true),
             volume = o.optDouble("volume", 1.0).toFloat(),
             rotasi = o.optInt("rotasi"),
+            nama = o.optString("nama"),
         )
     }
 }
