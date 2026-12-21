@@ -1,0 +1,61 @@
+name: APK Racik (editor video)
+
+on:
+  push:
+    paths:
+      - "editor/**"
+      - ".github/workflows/editor-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # Kunci tanda tangan uji yang sama di setiap rakitan, supaya versi baru bisa dipasang di atas versi lama
+      - name: Kunci uji
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: racik-kunci-uji-v1
+
+      - name: Rakit APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle -p editor assembleRelease --stacktrace
+
+      - name: Beri nama
+        run: |
+          mkdir -p keluar
+          cp editor/app/build/outputs/apk/release/*.apk keluar/racik.apk
+          ls -la keluar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: racik-apk
+          path: keluar/racik.apk
+          retention-days: 30
+
+      # Rilis uji: APK bisa diunduh langsung dari HP
+      - name: Terbitkan APK uji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete racik-uji -y --cleanup-tag || true
+          gh release create racik-uji keluar/racik.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Racik uji 0.1.${{ github.run_number }}" \
+            --notes "Editor video Racik (tahap 1) dari branch ${GITHUB_REF_NAME}. Pasang manual (izinkan instal dari sumber tidak dikenal)."
