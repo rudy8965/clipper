@@ -37,6 +37,9 @@ data class Resep(
     val logoVideo: Boolean = false,
     val sudutLogo: Sudut = Sudut.KANAN_BAWAH,
     val ukuranLogo: Int = 1,
+    /** Video penutup yang ditempel di akhir setiap hasil. */
+    val akhiranUri: String? = null,
+    val akhiranNama: String? = null,
     val resolusi: Int = 1080,
     val fps: Int = 30,
 ) {
@@ -69,6 +72,7 @@ data class Resep(
         .put("posisiTeks", posisiTeks.name).put("ukuranTeks", ukuranTeks)
         .put("logoUri", logoUri ?: "").put("logoVideo", logoVideo).put("sudutLogo", sudutLogo.name).put("ukuranLogo", ukuranLogo)
         .put("resolusi", resolusi).put("fps", fps)
+        .put("akhiranUri", akhiranUri ?: "").put("akhiranNama", akhiranNama ?: "")
 
     companion object {
         private inline fun <reified E : Enum<E>> enumDari(s: String?, bawaan: E): E =
@@ -98,6 +102,8 @@ data class Resep(
             logoVideo = o.optBoolean("logoVideo"),
             sudutLogo = enumDari(o.optString("sudutLogo"), Sudut.KANAN_BAWAH),
             ukuranLogo = o.optInt("ukuranLogo", 1),
+            akhiranUri = o.optString("akhiranUri").ifBlank { null },
+            akhiranNama = o.optString("akhiranNama").ifBlank { null },
             resolusi = o.optInt("resolusi", 1080),
             fps = o.optInt("fps", 30),
         )

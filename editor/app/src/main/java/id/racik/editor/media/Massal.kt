@@ -103,6 +103,7 @@ object PemrosesMassal {
     private var jumlahSelesai = 0
     private var hentikan: (() -> Unit)? = null
     private var logoCache: Pair<String, List<Bitmap>>? = null
+    private var akhiranCache: Pair<String, Klip?>? = null
 
     fun hitungTugas(resep: Resep, sumber: List<Klip>): List<Tugas> {
         val hasil = ArrayList<Tugas>()
@@ -181,11 +182,16 @@ object PemrosesMassal {
         }
         _keadaan.value = k.copy(berjalan = true)
         val logo = k.resep.logoUri
-        if (k.resep.logoVideo && logo != null && logoCache?.first != logo) {
-            // ambil bingkai logo video sekali saja, di thread latar
+        val akhiran = k.resep.akhiranUri
+        val perluLogo = k.resep.logoVideo && logo != null && logoCache?.first != logo
+        val perluAkhiran = akhiran != null && akhiranCache?.first != akhiran
+        if (perluLogo || perluAkhiran) {
+            // siapkan bingkai logo video dan info video akhiran sekali saja, di thread latar
             Thread {
-                val bingkai = ambilBingkaiLogo(ctx, Uri.parse(logo))
-                logoCache = logo to bingkai
+                if (perluLogo && logo != null) logoCache = logo to ambilBingkaiLogo(ctx, Uri.parse(logo))
+                if (perluAkhiran && akhiran != null) {
+                    akhiranCache = akhiran to runCatching { id.racik.editor.data.Galeri.keKlip(ctx, Uri.parse(akhiran)) }.getOrNull()
+                }
                 handler.post { jalankan(ctx, onProgres, onBerhenti) }
             }.start()
             return
@@ -250,19 +256,7 @@ object PemrosesMassal {
             }
         }
         video += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
-        when (r.isi) {
-            Isi.PENUHI -> video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
-            Isi.MUAT -> video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT)
-            Isi.BURAM -> {
-                // bingkai diregangkan memenuhi layar lalu diburamkan; video asli ditaruh utuh di tengah
-                video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_STRETCH_TO_FIT)
-                val a = k.rasio
-                val b = w.toFloat() / h
-                val sx = if (a >= b) 1f else a / b
-                val sy = if (a >= b) b / a else 1f
-                video += GaussianBlurWithFrameOverlaid(28f, sx, sy)
-            }
-        }
+        video += tataLetak(r.isi, w, h, k.rasio)
         val lapisan = gambarLapisan(ctx, r, t, w, h)
         val bingkaiLogo = if (r.logoVideo) logoCache?.takeIf { it.first == r.logoUri }?.second.orEmpty() else emptyList()
         if (bingkaiLogo.isNotEmpty()) {
@@ -277,8 +271,18 @@ object PemrosesMassal {
             .setEffects(Effects(audio, video))
             .build()
 
+        val utamaDaftar = arrayListOf(utama)
+        val infoAkhiran = akhiranCache?.takeIf { it.first == r.akhiranUri }?.second
+        if (r.akhiranUri != null && infoAkhiran != null && !infoAkhiran.foto) {
+            val efekAkhiran = ArrayList<Effect>()
+            efekAkhiran += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
+            efekAkhiran += tataLetak(r.isi, w, h, infoAkhiran.rasio)
+            utamaDaftar += EditedMediaItem.Builder(MediaItem.fromUri(r.akhiranUri))
+                .setEffects(Effects(emptyList(), efekAkhiran))
+                .build()
+        }
         val urutan = ArrayList<EditedMediaItemSequence>()
-        urutan += EditedMediaItemSequence(listOf(utama))
+        urutan += EditedMediaItemSequence(utamaDaftar)
         val musik = r.musikUri
         if (musik != null && r.volumeMusik > 0.001f) {
             val m = EditedMediaItem.Builder(MediaItem.fromUri(musik))
@@ -335,6 +339,22 @@ object PemrosesMassal {
             }
         }
         handler.post(tik)
+    }
+
+    /** Efek tata letak ke ukuran hasil w x h; a = rasio lebar/tinggi video sumber. */
+    private fun tataLetak(isi: Isi, w: Int, h: Int, a: Float): List<Effect> = when (isi) {
+        Isi.PENUHI -> listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
+        Isi.MUAT -> listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT))
+        Isi.BURAM -> {
+            // bingkai diregangkan memenuhi layar lalu diburamkan; video asli ditaruh utuh di tengah
+            val b = w.toFloat() / h
+            val sx = if (a >= b) 1f else a / b
+            val sy = if (a >= b) b / a else 1f
+            listOf(
+                Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_STRETCH_TO_FIT),
+                GaussianBlurWithFrameOverlaid(28f, sx, sy),
+            )
+        }
     }
 
     private fun pengeras(v: Float): AudioProcessor = ChannelMixingAudioProcessor().apply {

@@ -106,7 +106,7 @@ fun AlurMassal(resepAwal: Resep?, onKeluar: () -> Unit) {
     }
 }
 
-private enum class Lembar { RASIO, POTONG, KECEPATAN, SUARA, TEKS, LOGO, HASIL }
+private enum class Lembar { RASIO, POTONG, KECEPATAN, SUARA, TEKS, LOGO, AKHIRAN, HASIL }
 
 @Composable
 private fun LayarResep(resep: Resep, sumber: List<Klip>, onUbah: (Resep) -> Unit, onKembali: () -> Unit) {
@@ -153,6 +153,7 @@ private fun LayarResep(resep: Resep, sumber: List<Klip>, onUbah: (Resep) -> Unit
                 BarisResep("vol", "Suara", ringkasSuara(resep)) { lembar = Lembar.SUARA }
                 BarisResep("edit", "Teks", if (!resep.teksAktif) "tidak ada" else if (resep.teksNamaBerkas) "nama berkas · ${resep.posisiTeks.label.lowercase()}" else "\"${resep.teks.take(16)}\" · ${resep.posisiTeks.label.lowercase()}") { lembar = Lembar.TEKS }
                 BarisResep("photo", "Logo", if (resep.logoUri == null) "tidak ada" else (if (resep.logoVideo) "video · " else "") + resep.sudutLogo.label.lowercase()) { lembar = Lembar.LOGO }
+                BarisResep("right", "Akhiran", resep.akhiranNama ?: "tidak ada") { lembar = Lembar.AKHIRAN }
                 BarisResep("film", "Hasil", "${if (resep.resolusi == 1440) "2K" else if (resep.resolusi == 2160) "4K" else "${resep.resolusi}p"} · ${resep.fps} fps") { lembar = Lembar.HASIL }
             }
             Column(Modifier.fillMaxWidth().background(Warna.P1).padding(16.dp)) {
@@ -198,6 +199,7 @@ private fun LayarResep(resep: Resep, sumber: List<Klip>, onUbah: (Resep) -> Unit
                     Lembar.SUARA -> IsiSuara(resep, onUbah)
                     Lembar.TEKS -> IsiTeks(resep, onUbah)
                     Lembar.LOGO -> IsiLogo(resep, onUbah)
+                    Lembar.AKHIRAN -> IsiAkhiran(resep, onUbah)
                     Lembar.HASIL -> IsiHasil(resep, onUbah)
                 }
             }
@@ -234,6 +236,7 @@ private fun judulLembar(l: Lembar) = when (l) {
     Lembar.SUARA -> "Suara"
     Lembar.TEKS -> "Teks"
     Lembar.LOGO -> "Logo"
+    Lembar.AKHIRAN -> "Akhiran video"
     Lembar.HASIL -> "Hasil"
 }
 
@@ -546,6 +549,39 @@ private fun ColumnScope.IsiLogo(r: Resep, onUbah: (Resep) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("Kecil", "Sedang", "Besar").forEachIndexed { i, s -> Chip(s, r.ukuranLogo == i, Modifier.weight(1f)) { onUbah(r.copy(ukuranLogo = i)) } }
     }
+}
+
+@Composable
+private fun ColumnScope.IsiAkhiran(r: Resep, onUbah: (Resep) -> Unit) {
+    val ctx = LocalContext.current
+    val pilih = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            runCatching { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            onUbah(r.copy(akhiranUri = uri.toString(), akhiranNama = id.racik.editor.data.Galeri.namaBerkas(ctx, uri)))
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Warna.P2)
+            .clickable { pilih.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (r.akhiranUri != null) {
+            AsyncImage(
+                ImageRequest.Builder(ctx).data(Uri.parse(r.akhiranUri)).size(160).build(), null,
+                Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop,
+            )
+        } else Ik("film", 24.dp, Warna.Teks2)
+        Spacer(Modifier.width(12.dp))
+        T(r.akhiranNama ?: "Pilih video penutup", 14, FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        if (r.akhiranUri != null) {
+            Box(Modifier.size(28.dp).clip(CircleShape).clickable { onUbah(r.copy(akhiranUri = null, akhiranNama = null)) }, contentAlignment = Alignment.Center) {
+                Ik("x", 16.dp, Warna.Teks2)
+            }
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    T("Video ini ditempel utuh di akhir setiap video hasil, dengan rasio dan isi layar yang sama.", 12, FontWeight.Medium, Warna.Teks3, baris = 3)
 }
 
 @Composable
