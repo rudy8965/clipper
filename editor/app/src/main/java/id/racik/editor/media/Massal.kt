@@ -189,10 +189,7 @@ object PemrosesMassal {
         if (perluLogo || perluAkhiran) {
             // siapkan bingkai logo video dan info video akhiran sekali saja, di thread latar
             Thread {
-                if (perluLogo && logo != null) logoCache = logo to ambilBingkaiLogo(ctx, Uri.parse(logo))
-                if (perluAkhiran && akhiran != null) {
-                    akhiranCache = akhiran to runCatching { id.racik.editor.data.Galeri.keKlip(ctx, Uri.parse(akhiran)) }.getOrNull()
-                }
+                siapkan(ctx, k.resep)
                 handler.post { jalankan(ctx, onProgres, onBerhenti) }
             }.start()
             return
@@ -229,7 +226,22 @@ object PemrosesMassal {
         }
     }
 
-    private fun kerjakan(
+    /** Bingkai logo video dan info video akhiran. Berat, jangan di thread utama. */
+    internal fun siapkan(ctx: Context, r: Resep) {
+        val logo = r.logoUri
+        val akhiran = r.akhiranUri
+        if (r.logoVideo && logo != null && logoCache?.first != logo) logoCache = logo to ambilBingkaiLogo(ctx, Uri.parse(logo))
+        if (akhiran != null && akhiranCache?.first != akhiran) {
+            akhiranCache = akhiran to runCatching { id.racik.editor.data.Galeri.keKlip(ctx, Uri.parse(akhiran)) }.getOrNull()
+        }
+    }
+
+    /**
+     * Ekspor satu tugas. Harus dipanggil di thread utama.
+     * maksPercobaan: batas coba ulang bertahap (0 = tanpa coba ulang, dipakai uji).
+     * hasilUji: kalau diisi, berkas hasil diserahkan ke sini, tidak disimpan ke galeri.
+     */
+    internal fun kerjakan(
         ctx: Context,
         r: Resep,
         t: Tugas,
@@ -238,6 +250,9 @@ object PemrosesMassal {
         onSelesai: (String?) -> Unit,
         onGagal: (String) -> Unit,
         percobaan: Int = 0,
+        maksPercobaan: Int = 4,
+        batasMacetMs: Long = 90_000L,
+        hasilUji: ((File) -> Unit)? = null,
     ) {
         // Tiap percobaan ulang membuang satu kelompok fitur, supaya ketahuan mana yang membuat macet:
         // 1: muxer bawaan Media3; 2: tanpa penurun fps, trek suara paksa dan musik;
@@ -316,6 +331,66 @@ object PemrosesMassal {
         if (percobaan >= 1) pembangun.setMuxerFactory(InAppMuxer.Factory.Builder().build())
         // HP lambat bisa butuh lebih dari 10 detik per sampel; lebih dari 60 detik dianggap macet
         pembangun.setMaxDelayBetweenMuxerSamplesMs(60_000L)
+        class Pendengar : Transformer.Listener {
+            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                handler.removeCallbacksAndMessages(null)
+                transformer = null
+                if (hasilUji != null) {
+                    hasilUji(keluar)
+                    onSelesai(catatan)
+                    return
+                }
+                try {
+                    simpanVideoKeGaleri(ctx, keluar, t.judul, folder)
+                    keluar.delete()
+                    onSelesai(catatan)
+                } catch (e: Exception) {
+                    keluar.delete()
+                    onGagal("Gagal disimpan ke galeri: ${e.message}")
+                }
+            }
+
+            override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                gagalAtauUlang(pesanGalat(exportException))
+            }
+
+            fun gagalAtauUlang(pesan: String) {
+                handler.removeCallbacksAndMessages(null)
+                transformer = null
+                keluar.delete()
+                if (percobaan < maksPercobaan && _keadaan.value?.dibatalkan != true) {
+                    // coba lagi dengan pengaturan yang lebih aman
+                    handler.post {
+                        kerjakan(ctx, r, t, folder, onPersen, onSelesai, onGagal, percobaan + 1, maksPercobaan, batasMacetMs, hasilUji)
+                    }
+                } else {
+                    onGagal(pesan)
+                }
+            }
+
+            /** Penjaga macet: kemajuan tidak berubah terlalu lama. */
+            val tik = object : Runnable {
+                val holder = ProgressHolder()
+                var terakhirPersen = -1
+                var sejak = System.currentTimeMillis()
+                override fun run() {
+                    val x = transformer ?: return
+                    val p = if (x.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) holder.progress else terakhirPersen
+                    val sekarang = System.currentTimeMillis()
+                    if (p != terakhirPersen) {
+                        terakhirPersen = p
+                        sejak = sekarang
+                        if (p >= 0) onPersen(p)
+                    } else if (sekarang - sejak > batasMacetMs) {
+                        x.cancel()
+                        gagalAtauUlang("Macet di ${maxOf(p, 0)}% (tidak maju ${batasMacetMs / 1000} detik)")
+                        return
+                    }
+                    handler.postDelayed(this, 400)
+                }
+            }
+        }
+        val pendengar = Pendengar()
         val tr = pembangun
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -325,44 +400,11 @@ object PemrosesMassal {
                     .setEnableFallback(true)
                     .build()
             )
-            .addListener(object : Transformer.Listener {
-                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                    handler.removeCallbacksAndMessages(null)
-                    transformer = null
-                    try {
-                        simpanVideoKeGaleri(ctx, keluar, t.judul, folder)
-                        keluar.delete()
-                        onSelesai(catatan)
-                    } catch (e: Exception) {
-                        keluar.delete()
-                        onGagal("Gagal disimpan ke galeri: ${e.message}")
-                    }
-                }
-
-                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
-                    handler.removeCallbacksAndMessages(null)
-                    transformer = null
-                    keluar.delete()
-                    if (percobaan < 4 && _keadaan.value?.dibatalkan != true) {
-                        // coba lagi dengan pengaturan yang lebih aman
-                        handler.post { kerjakan(ctx, r, t, folder, onPersen, onSelesai, onGagal, percobaan + 1) }
-                    } else {
-                        onGagal(pesanGalat(exportException))
-                    }
-                }
-            })
+            .addListener(pendengar)
             .build()
         transformer = tr
         tr.start(composition, keluar.absolutePath)
-        val holder = ProgressHolder()
-        val tik = object : Runnable {
-            override fun run() {
-                val x = transformer ?: return
-                if (x.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) onPersen(holder.progress)
-                handler.postDelayed(this, 400)
-            }
-        }
-        handler.post(tik)
+        handler.post(pendengar.tik)
     }
 
     /** Efek tata letak ke ukuran hasil w x h; a = rasio lebar/tinggi video sumber. */
