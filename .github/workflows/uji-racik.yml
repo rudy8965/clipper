@@ -18,6 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [33]
+        grup: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -59,7 +60,7 @@ jobs:
             adb install -r editor/app/build/outputs/apk/debug/app-debug.apk
             adb install -r editor/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -c || true
-            timeout 85m adb shell am instrument -w -e class id.racik.editor.UjiFitur id.racik.editor.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
+            timeout 85m adb shell am instrument -w -e grup ${{ matrix.grup }} -e jumlahGrup 5 -e class id.racik.editor.UjiFitur id.racik.editor.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
             mkdir -p laporan && adb pull /sdcard/Android/data/id.racik.editor/files/ laporan/ || true
             adb logcat -d > laporan/logcat.txt || true
             adb shell am start -n id.racik.editor/.MainActivity || true
@@ -94,23 +95,26 @@ jobs:
           ls bingkai | head
           ffmpeg -v error -y -pattern_type glob -i 'bingkai/*.png' -vf "tile=8x8:padding=4:color=black" -frames:v 1 laporan/lembar-hasil.png || true
 
-      - name: Terbitkan laporan
+      - name: Cetak laporan
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          cp laporan/files/laporan.txt laporan-uji.txt 2>/dev/null || grep -h "RACIK_UJI" laporan/logcat.txt > laporan-uji.txt || echo "tidak ada laporan" > laporan-uji.txt
-          grep -E "racik|Racik|media3|Transformer|ExportException|MediaCodec|AndroidRuntime" laporan/logcat.txt | grep -iE "error|exception|fail|E/" | tail -400 > logcat-galat.txt || true
-          gh release delete racik-laporan-uji -y --cleanup-tag || true
-          gh release create racik-laporan-uji laporan-uji.txt logcat-galat.txt keluaran-uji.txt \
-            $( [ -f laporan/lembar-hasil.png ] && echo laporan/lembar-hasil.png ) \
-            $( [ -f laporan/layar-beranda.png ] && echo laporan/layar-beranda.png ) \
-            --prerelease --target "$GITHUB_SHA" --title "Laporan uji Racik" --notes "Hasil uji fitur di emulator API ${{ matrix.api }}"
+          echo "===== LAPORAN AWAL ====="
+          cat laporan/files/laporan.txt || grep -h "RACIK_UJI" laporan/logcat.txt || echo "tidak ada laporan"
+          echo "===== LAPORAN AKHIR ====="
+          echo "===== GALAT AWAL ====="
+          grep -E "ExportException|Transformer|MediaCodec|Codec2|AndroidRuntime|MuxerWrapper|AudioGraph|VideoFrameProcessor" laporan/logcat.txt | grep -E " [EW] " | cut -c1-400 | tail -150 || true
+          echo "===== GALAT AKHIR ====="
+          if [ -f laporan/lembar-hasil.png ]; then
+            ffmpeg -v error -y -i laporan/lembar-hasil.png -q:v 6 lembar.jpg
+            echo "===== GAMBAR AWAL ====="
+            base64 -w 0 lembar.jpg; echo
+            echo "===== GAMBAR AKHIR ====="
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: laporan-uji-api${{ matrix.api }}
+          name: laporan-uji-api${{ matrix.api }}-grup${{ matrix.grup }}
           path: |
             laporan/
             keluaran-uji.txt

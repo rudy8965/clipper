@@ -45,6 +45,13 @@ class UjiFitur {
     private var lulus = 0
     private var gagal = 0
 
+    // uji dibagi ke beberapa emulator: -e grup N -e jumlahGrup M
+    private val argumen = InstrumentationRegistry.getArguments()
+    private val grup = argumen.getString("grup")?.toIntOrNull() ?: 0
+    private val jumlahGrup = argumen.getString("jumlahGrup")?.toIntOrNull() ?: 1
+    private var urutan = 0
+    private fun giliranku(): Boolean = (urutan++ % jumlahGrup) == grup
+
     private fun catat(s: String) {
         Log.i("RACIK_UJI", s)
         laporan.appendText(s + "\n")
@@ -110,6 +117,7 @@ class UjiFitur {
         maksPercobaan: Int = 0,
         harapJumlah: Int = 1,
     ) {
+        if (!giliranku()) return
         PemrosesMassal.siapkan(ctx, resep)
         val tugas = PemrosesMassal.hitungTugas(resep, listOf(sumber))
         if (tugas.size != harapJumlah) {
@@ -186,7 +194,7 @@ class UjiFitur {
     fun semuaFitur() {
         laporan.delete()
         folderHasil.listFiles()?.forEach { it.delete() }
-        catat("== Racik uji fitur, Android ${android.os.Build.VERSION.RELEASE}, ${android.os.Build.MODEL}")
+        catat("== Racik uji fitur grup ${grup + 1}/$jumlahGrup, Android ${android.os.Build.VERSION.RELEASE}, ${android.os.Build.MODEL}")
 
         val clipper = klip(keGaleri("sumber_clipper.mp4"))   // 9 s, 1080x1920, 96 kHz
         val lanskap = klip(keGaleri("sumber_lanskap.mp4"))   // 8 s, 1280x720, 44,1 kHz
@@ -268,6 +276,7 @@ class UjiFitur {
     }
 
     private fun proyek(nama: String, p: Proyek, res: Int, fps: Int, harapDurMs: Long) {
+        if (!giliranku()) return
         val selesai = CountDownLatch(1)
         var uri: Uri? = null
         var galat: String? = null
