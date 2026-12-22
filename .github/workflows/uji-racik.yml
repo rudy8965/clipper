@@ -59,7 +59,7 @@ jobs:
             adb install -r editor/app/build/outputs/apk/debug/app-debug.apk
             adb install -r editor/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -c || true
-            adb shell am instrument -w -e class id.racik.editor.UjiFitur id.racik.editor.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
+            timeout 85m adb shell am instrument -w -e class id.racik.editor.UjiFitur id.racik.editor.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
             mkdir -p laporan && adb pull /sdcard/Android/data/id.racik.editor/files/ laporan/ || true
             adb logcat -d > laporan/logcat.txt || true
             adb shell am start -n id.racik.editor/.MainActivity || true

@@ -148,11 +148,11 @@ class UjiFitur {
                 selesai.countDown()
             }
         }
-        val tepat = selesai.await(15, TimeUnit.MINUTES)
+        val tepat = selesai.await(8, TimeUnit.MINUTES)
         val detik = (System.currentTimeMillis() - mulai) / 1000
         if (!tepat) {
             gagal++
-            catat("MACET | $nama | tidak selesai 15 menit, terakhir $persen%")
+            catat("MACET | $nama | tidak selesai 8 menit, terakhir $persen%")
             return
         }
         val f = hasil
@@ -277,7 +277,7 @@ class UjiFitur {
         ins.runOnMainSync {
             e.mulai(p, res, fps, onProgres = { persen = it }, onSelesai = { uri = it; selesai.countDown() }, onGagal = { galat = it; selesai.countDown() })
         }
-        if (!selesai.await(15, TimeUnit.MINUTES)) {
+        if (!selesai.await(8, TimeUnit.MINUTES)) {
             ins.runOnMainSync { e.batal() }
             gagal++
             catat("MACET | $nama | terakhir $persen%")
