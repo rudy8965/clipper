@@ -82,6 +82,11 @@ data class Proyek(
     val fps: Int = 30,
     val dibuat: Long = System.currentTimeMillis(),
     val diubah: Long = System.currentTimeMillis(),
+    val teks: List<LapisTeks> = emptyList(),
+    val subtitle: List<BarisSub> = emptyList(),
+    val gayaSub: GayaSub = GayaSub.KATA_MENYALA,
+    val subY: Float = 0.74f,
+    val musik: MusikProyek? = null,
 ) {
     val durasiMs: Long get() = klip.sumOf { it.tampilMs }
 
@@ -104,6 +109,10 @@ data class Proyek(
         .put("rasio", rasio.name).put("penuhi", penuhi)
         .put("resolusi", resolusi).put("fps", fps)
         .put("dibuat", dibuat).put("diubah", diubah)
+        .put("teks", JSONArray().apply { teks.forEach { put(it.keJson()) } })
+        .put("subtitle", JSONArray().apply { subtitle.forEach { put(it.keJson()) } })
+        .put("gayaSub", gayaSub.name).put("subY", subY.toDouble())
+        .put("musik", musik?.keJson() ?: JSONObject.NULL)
 
     companion object {
         fun dariJson(o: JSONObject): Proyek {
@@ -118,6 +127,11 @@ data class Proyek(
                 fps = o.optInt("fps", 30),
                 dibuat = o.optLong("dibuat"),
                 diubah = o.optLong("diubah"),
+                teks = o.optJSONArray("teks").daftar(LapisTeks::dariJson),
+                subtitle = o.optJSONArray("subtitle").daftar(BarisSub::dariJson),
+                gayaSub = runCatching { GayaSub.valueOf(o.optString("gayaSub")) }.getOrDefault(GayaSub.KATA_MENYALA),
+                subY = o.optDouble("subY", 0.74).toFloat(),
+                musik = MusikProyek.dariJson(o.optJSONObject("musik")),
             )
         }
     }

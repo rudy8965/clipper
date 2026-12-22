@@ -44,6 +44,10 @@ object Ikon {
         "dots" to listOf("M5 12h.01", "M12 12h.01", "M19 12h.01"),
         "photo" to listOf("M4 5h16v14H4z", "M4 16l5-5 4 4 3-3 4 4", "M15.5 8.5h.01"),
         "edit" to listOf("M4 20h4L19 9l-4-4L4 16z", "M13 7l4 4"),
+        "teks" to listOf("M5 6V4h14v2", "M12 4v16", "M9 20h6"),
+        "musik" to listOf("M9 18V6l11-2v12", "M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", "M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"),
+        "cc" to listOf("M3 6h18v12H3z", "M10.5 10a2 2 0 1 0 0 4", "M16.5 10a2 2 0 1 0 0 4"),
+        "search" to listOf("M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "M16 16l4 4"),
         "info" to listOf("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 11v6", "M12 7.5h.01"),
     )
     private val ISI = mapOf(

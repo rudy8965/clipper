@@ -43,5 +43,17 @@ $F -f lavfi -i "smptebars=s=1280x720:r=25" -t 3 -an -c:v libx264 -preset veryfas
 # foto untuk editor
 $F -f lavfi -i "testsrc2=s=1200x1600" -frames:v 1 foto.jpg
 
+# video polos abu-abu: untuk memeriksa teks dan subtitle terlihat di tempat dan waktu yang benar
+$F -f lavfi -i "color=c=0x808080:s=1080x1920:r=30" -f lavfi -i "sine=f=300:r=44100,aformat=channel_layouts=stereo" -t 5 \
+   -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p -c:a aac -b:a 128k sumber_polos.mp4
+
+# suara orang berbicara bahasa Indonesia (espeak-ng) untuk subtitle otomatis
+if command -v espeak-ng >/dev/null; then
+  espeak-ng -v id -s 135 -w bicara.wav "Selamat pagi semua. Hari ini kita pergi ke pantai bersama keluarga. Airnya jernih sekali dan ombaknya tenang. Sampai jumpa besok."
+  $F -f lavfi -i "color=c=0x406080:s=1080x1920:r=30" -i bicara.wav -shortest \
+     -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -c:a aac -b:a 128k -ar 44100 sumber_bicara.mp4
+  rm -f bicara.wav
+fi
+
 rm -f mentah.mp4
 for f in *; do echo "== $f"; ffprobe -v error -show_entries stream=codec_name,width,height,sample_rate,channels,duration -of compact "$f" || true; done

@@ -75,6 +75,7 @@ import id.racik.editor.ui.TombolUtama
 import id.racik.editor.ui.Warna
 import id.racik.editor.ui.formatWaktu
 import java.util.concurrent.Executors
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -114,6 +115,8 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
     val proyek = state.proyek
 
     val player = remember { ExoPlayer.Builder(ctx).build() }
+    // pemutar musik latar untuk pratinjau, mengikuti garis putar
+    val pemutarMusik = remember { ExoPlayer.Builder(ctx).build().apply { repeatMode = Player.REPEAT_MODE_ALL } }
     var main by remember { mutableStateOf(false) }
     var layarPenuh by remember { mutableStateOf(false) }
     var tambah by remember { mutableStateOf(awal.klip.isEmpty()) }
@@ -129,7 +132,8 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
         val k = state.proyek.klip.getOrNull(player.currentMediaItemIndex) ?: return
         val s = if (k.foto) 1f else k.kecepatan
         player.playbackParameters = PlaybackParameters(s, if (k.foto || k.jagaNada) 1f else s)
-        player.volume = if (k.foto) 0f else k.volume.coerceIn(0f, 1f)
+        val redam = if (state.proyek.musik?.kecilkanAsli == true) 0.35f else 1f
+        player.volume = if (k.foto) 0f else (k.volume * redam).coerceIn(0f, 1f)
     }
 
     fun cari(t: Long) {
@@ -167,6 +171,7 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
         onDispose {
             player.removeListener(l)
             player.release()
+            pemutarMusik.release()
             pengekspor.batal()
             view.keepScreenOn = false
         }
@@ -184,6 +189,22 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
         player.playWhenReady = lanjut && proyek.klip.isNotEmpty()
     }
     LaunchedEffect(proyek) { terapkanParameter() }
+    val musik = proyek.musik
+    LaunchedEffect(musik?.uri) {
+        pemutarMusik.stop()
+        if (musik != null) {
+            pemutarMusik.setMediaItem(MediaItem.fromUri(musik.uri))
+            pemutarMusik.prepare()
+        } else pemutarMusik.clearMediaItems()
+    }
+    LaunchedEffect(musik?.volume) { pemutarMusik.volume = (musik?.volume ?: 0f).coerceIn(0f, 1f) }
+    LaunchedEffect(main, musik?.uri) {
+        val m = state.proyek.musik
+        if (main && m != null && m.durasiMs > 0) {
+            pemutarMusik.seekTo(state.waktuMs % m.durasiMs)
+            pemutarMusik.play()
+        } else pemutarMusik.pause()
+    }
 
     // putar: timeline mengikuti garis putar
     LaunchedEffect(main) {
@@ -261,6 +282,7 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
             // pratinjau
             Pratinjau(
                 player = player,
+                state = state,
                 proyek = proyek,
                 klip = state.klipDi(state.waktuMs)?.let { proyek.klip[it.first] },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -304,7 +326,7 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
                     state = state,
                     scroll = scroll,
                     onTambah = { player.pause(); tambah = true },
-                    modifier = Modifier.height(150.dp),
+                    modifier = Modifier.height(236.dp),
                 )
                 val k = state.klipDipilih
                 val panel = when (state.panel) {
@@ -317,6 +339,12 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
                     panel == Panel.VOLUME && k != null -> PanelVolume(state, k) { state.panel = null }
                     panel == Panel.URUTAN && k != null -> PanelUrutan(state, k) { state.panel = null }
                     panel == Panel.RASIO -> PanelRasio(state) { state.panel = null }
+                    panel == Panel.TEKS -> PanelTeks(state) { state.panel = null }
+                    panel == Panel.SUBTITLE -> PanelSubtitle(state, onTutup = { state.panel = null }) { t ->
+                        player.pause(); state.waktuMs = t; cari(t)
+                        scope.launch { scroll.scrollTo((t / 1000f * pxPerDetik()).toInt()) }
+                    }
+                    panel == Panel.MUSIK -> PanelMusik(state) { state.panel = null }
                     else -> BilahAlat(state, onPisah = {
                         player.pause()
                         if (!state.pisah()) toast("Geser garis putih ke tengah klip untuk memisah")
@@ -402,7 +430,7 @@ fun labelResolusi(r: Int) = when (r) {
 }
 
 @Composable
-private fun Pratinjau(player: ExoPlayer, proyek: Proyek, klip: Klip?, modifier: Modifier, onKetuk: () -> Unit) {
+private fun Pratinjau(player: ExoPlayer, state: EditorState, proyek: Proyek, klip: Klip?, modifier: Modifier, onKetuk: () -> Unit) {
     BoxWithConstraints(
         modifier
             .background(Color(0xFF060608))
@@ -448,6 +476,8 @@ private fun Pratinjau(player: ExoPlayer, proyek: Proyek, klip: Klip?, modifier: 
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     T("Tambah video dengan tombol +", 13, FontWeight.Medium, Warna.Teks3)
                 }
+            } else {
+                LapisPratinjau(state, Modifier.fillMaxSize(), onKetuk)
             }
         }
     }
@@ -458,6 +488,16 @@ private data class Alat(val ikon: String, val label: String, val aksi: () -> Uni
 @Composable
 private fun BilahAlat(state: EditorState, onPisah: () -> Unit, toast: (String) -> Unit) {
     val alat = listOf(
+        Alat("teks", "Teks") {
+            state.dipilih = null
+            if (state.lapisDipilih == null) {
+                val aktif = id.racik.editor.media.GambarLapis.tekstAktif(state.proyek, state.waktuMs).lastOrNull()
+                if (aktif != null) state.teksDipilih = aktif.id else state.tambahTeks()
+            }
+            state.panel = Panel.TEKS
+        },
+        Alat("cc", "Subtitle") { state.panel = Panel.SUBTITLE },
+        Alat("musik", "Musik") { state.panel = Panel.MUSIK },
         Alat("split", "Pisah", onPisah),
         Alat("speed", "Kecepatan") {
             val k = state.pastikanPilihan()

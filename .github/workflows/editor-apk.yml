@@ -30,6 +30,9 @@ jobs:
           path: ~/.android/debug.keystore
           key: racik-kunci-uji-v1
 
+      - name: Sumber whisper.cpp
+        run: bash editor/uji/ambil_whisper.sh
+
       - name: Rakit APK
         env:
           VERSION_CODE: ${{ github.run_number }}

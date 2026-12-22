@@ -14,7 +14,7 @@ on:
         default: ""
       grup:
         description: "daftar grup JSON"
-        default: "[0, 1, 2, 3, 4]"
+        default: "[0, 1, 2, 3, 4, 5]"
       jumlah:
         description: "jumlah grup"
         default: "5"
@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [33]
-        grup: ${{ fromJSON(inputs.grup || '[0, 1, 2, 3, 4]') }}
+        grup: ${{ fromJSON(inputs.grup || '[0, 1, 2, 3, 4, 5]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -48,8 +48,11 @@ jobs:
 
       - name: Media uji
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg espeak-ng
           bash editor/uji/buat_media.sh editor/app/build/media-uji/uji
+
+      - name: Sumber whisper.cpp
+        run: bash editor/uji/ambil_whisper.sh
 
       - name: Rakit APK dan APK uji
         run: gradle -p editor assembleDebug assembleDebugAndroidTest --stacktrace
@@ -69,7 +72,7 @@ jobs:
             adb install -r editor/app/build/outputs/apk/debug/app-debug.apk
             adb install -r editor/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -c || true
-            timeout 85m adb shell am instrument -w -e grup ${{ matrix.grup }} -e jumlahGrup ${{ inputs.jumlah || '5' }} -e saring "${{ inputs.saring || '-' }}" -e class id.racik.editor.UjiFitur id.racik.editor.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
+            timeout 85m adb shell am instrument -w -e grup ${{ matrix.grup }} -e jumlahGrup ${{ inputs.jumlah || '5' }} -e saring "${{ inputs.saring || '-' }}" -e class ${{ matrix.grup == 5 && 'id.racik.editor.UjiTahap2' || 'id.racik.editor.UjiFitur' }} id.racik.editor.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
             mkdir -p laporan && adb pull /sdcard/Android/data/id.racik.editor/files/ laporan/ || true
             adb logcat -d > laporan/logcat.txt || true
             adb shell am start -n id.racik.editor/.MainActivity || true

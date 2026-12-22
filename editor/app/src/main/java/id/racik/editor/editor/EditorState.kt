@@ -5,10 +5,15 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import id.racik.editor.model.BarisSub
+import id.racik.editor.model.GayaSub
 import id.racik.editor.model.Klip
+import id.racik.editor.model.LapisTeks
+import id.racik.editor.model.MusikProyek
 import id.racik.editor.model.Proyek
+import id.racik.editor.model.TemplateTeks
 
-enum class Panel { KECEPATAN, VOLUME, RASIO, URUTAN }
+enum class Panel { KECEPATAN, VOLUME, RASIO, URUTAN, TEKS, SUBTITLE, MUSIK }
 
 /** Keadaan editor: proyek, pilihan klip, posisi putar dan riwayat urung/ulang. */
 class EditorState(awal: Proyek, private val simpan: (Proyek) -> Unit) {
@@ -196,4 +201,47 @@ class EditorState(awal: Proyek, private val simpan: (Proyek) -> Unit) {
         val bisu = !semuaBisu()
         ubah(proyek.copy(klip = proyek.klip.map { it.copy(volume = if (bisu) 0f else 1f) }))
     }
+
+    // ---------- tahap 2: teks, subtitle, musik ----------
+
+    var teksDipilih by mutableStateOf<String?>(null)
+
+    val lapisDipilih: LapisTeks? get() = proyek.teks.firstOrNull { it.id == teksDipilih }
+
+    fun tambahTeks(tpl: TemplateTeks? = null): LapisTeks {
+        val dur = proyek.durasiMs.coerceAtLeast(1000)
+        val mulai = waktuMs.coerceIn(0, (dur - 500).coerceAtLeast(0))
+        var lt = LapisTeks(teks = "Ketik teks di sini", mulaiMs = mulai, akhirMs = (mulai + 3000).coerceAtMost(dur))
+        if (tpl != null) lt = pakaiTemplate(lt, tpl)
+        ubah(proyek.copy(teks = proyek.teks + lt))
+        teksDipilih = lt.id
+        dipilih = null
+        return lt
+    }
+
+    fun pakaiTemplate(lt: LapisTeks, tpl: TemplateTeks) =
+        lt.copy(gaya = tpl.gaya, font = tpl.font, warna = tpl.warna, animasi = tpl.animasi, ukuran = tpl.ukuran)
+
+    fun ubahTeks(id: String, f: (LapisTeks) -> LapisTeks) {
+        ubah(proyek.copy(teks = proyek.teks.map { if (it.id == id) f(it) else it }))
+    }
+
+    fun hapusTeks(id: String) {
+        ubah(proyek.copy(teks = proyek.teks.filterNot { it.id == id }))
+        if (teksDipilih == id) teksDipilih = null
+    }
+
+    fun aturSubtitle(daftar: List<BarisSub>) = ubah(proyek.copy(subtitle = daftar.sortedBy { it.mulaiMs }))
+
+    fun ubahBaris(id: String, teks: String) {
+        ubah(proyek.copy(subtitle = proyek.subtitle.map { if (it.id == id) it.copy(teks = teks) else it }))
+    }
+
+    fun hapusBaris(id: String) = ubah(proyek.copy(subtitle = proyek.subtitle.filterNot { it.id == id }))
+
+    fun aturGayaSub(g: GayaSub) = ubah(proyek.copy(gayaSub = g))
+
+    fun aturPosisiSub(y: Float) = ubah(proyek.copy(subY = y.coerceIn(0.1f, 0.92f)))
+
+    fun aturMusik(m: MusikProyek?) = ubah(proyek.copy(musik = m))
 }

@@ -68,7 +68,7 @@ fun kecepatanKePos(s: Float): Float {
 }
 
 @Composable
-private fun warnaSlider() = SliderDefaults.colors(
+fun warnaSlider() = SliderDefaults.colors(
     thumbColor = Color.White,
     activeTrackColor = Warna.Aksen,
     inactiveTrackColor = Warna.P3,
@@ -77,7 +77,7 @@ private fun warnaSlider() = SliderDefaults.colors(
 )
 
 @Composable
-private fun warnaSwitch() = SwitchDefaults.colors(
+fun warnaSwitch() = SwitchDefaults.colors(
     checkedThumbColor = Color.White,
     checkedTrackColor = Warna.Aksen,
     checkedBorderColor = Warna.Aksen,

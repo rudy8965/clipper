@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -131,6 +132,48 @@ fun Timeline(
                 proyek.klip.forEach { k -> BarisSuara(k, pps) }
                 Spacer(Modifier.width(setengah))
             }
+            // trek tahap 2: teks, subtitle, musik
+            Spacer(Modifier.height(6.dp))
+            Row {
+                Spacer(Modifier.width(setengah))
+                TrekPotongan(
+                    totalDp, pps, warna = UNGU_TREK, gelap = false,
+                    isi = proyek.teks.map { Triple(it.id, it.mulaiMs to it.akhirMs, it.teks) },
+                    dipilih = state.teksDipilih,
+                    kosong = "+ Teks",
+                    onKetuk = { id ->
+                        if (id == null) state.tambahTeks() else state.teksDipilih = id
+                        state.dipilih = null
+                        state.panel = Panel.TEKS
+                    },
+                )
+                Spacer(Modifier.width(setengah))
+            }
+            Spacer(Modifier.height(4.dp))
+            Row {
+                Spacer(Modifier.width(setengah))
+                TrekPotongan(
+                    totalDp, pps, warna = KUNING_TREK, gelap = true,
+                    isi = proyek.subtitle.map { Triple(it.id, it.mulaiMs to it.akhirMs, it.teks) },
+                    dipilih = null,
+                    kosong = "+ Subtitle otomatis",
+                    onKetuk = { state.dipilih = null; state.panel = Panel.SUBTITLE },
+                )
+                Spacer(Modifier.width(setengah))
+            }
+            Spacer(Modifier.height(4.dp))
+            Row {
+                Spacer(Modifier.width(setengah))
+                val m = proyek.musik
+                TrekPotongan(
+                    totalDp, pps, warna = HIJAU_TREK, gelap = true,
+                    isi = if (m == null) emptyList() else listOf(Triple("musik", 0L to proyek.durasiMs, m.nama)),
+                    dipilih = null,
+                    kosong = "+ Musik",
+                    onKetuk = { state.dipilih = null; state.panel = Panel.MUSIK },
+                )
+                Spacer(Modifier.width(setengah))
+            }
         }
 
         // tombol bisukan semua suara asli
@@ -158,7 +201,7 @@ fun Timeline(
                 .align(Alignment.TopCenter)
                 .padding(top = 22.dp)
                 .width(2.dp)
-                .height(TINGGI_KLIP + 48.dp)
+                .height(TINGGI_KLIP + 130.dp)
                 .background(Color.White)
         )
         Box(
@@ -169,6 +212,54 @@ fun Timeline(
                 .clip(CircleShape)
                 .background(Color.White)
         )
+    }
+}
+
+val UNGU_TREK = Color(0xFF8B5CF6)
+val KUNING_TREK = Color(0xFFFACC15)
+val HIJAU_TREK = Color(0xFF34D399)
+
+/** Satu trek berisi potongan berwaktu (teks, subtitle, musik). Ketuk potongan atau ruang kosong. */
+@Composable
+private fun TrekPotongan(
+    totalDp: Dp,
+    pps: Float,
+    warna: Color,
+    gelap: Boolean,
+    isi: List<Triple<String, Pair<Long, Long>, String>>,
+    dipilih: String?,
+    kosong: String,
+    onKetuk: (String?) -> Unit,
+) {
+    Box(
+        Modifier
+            .width(totalDp.coerceAtLeast(120.dp))
+            .height(24.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Warna.P1)
+            .clickable { onKetuk(null) }
+    ) {
+        if (isi.isEmpty()) {
+            T(kosong, 10, FontWeight.SemiBold, warna.copy(alpha = 0.8f), modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp))
+        }
+        isi.forEach { (id, waktu, label) ->
+            val x = (waktu.first / 1000f * pps).dp
+            val w = ((waktu.second - waktu.first).coerceAtLeast(100) / 1000f * pps).dp
+            Box(
+                Modifier
+                    .offset(x = x)
+                    .width(w)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(warna)
+                    .then(if (id == dipilih) Modifier.border(2.dp, Color.White, RoundedCornerShape(6.dp)) else Modifier)
+                    .clickable { onKetuk(id) }
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                T(label, 10, FontWeight.Bold, if (gelap) Color(0xFF1A1A1A) else Color.White)
+            }
+        }
     }
 }
 
