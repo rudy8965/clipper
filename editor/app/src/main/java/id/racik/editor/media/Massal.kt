@@ -104,6 +104,7 @@ object PemrosesMassal {
     private var hentikan: (() -> Unit)? = null
     private var logoCache: Pair<String, List<Bitmap>>? = null
     private var akhiranCache: Pair<String, Klip?>? = null
+    private var musikCache: Pair<String, Long>? = null
 
     fun hitungTugas(resep: Resep, sumber: List<Klip>): List<Tugas> {
         val hasil = ArrayList<Tugas>()
@@ -185,7 +186,8 @@ object PemrosesMassal {
         val akhiran = k.resep.akhiranUri
         val perluLogo = k.resep.logoVideo && logo != null && logoCache?.first != logo
         val perluAkhiran = akhiran != null && akhiranCache?.first != akhiran
-        if (perluLogo || perluAkhiran) {
+        val perluMusik = k.resep.musikUri != null && musikCache?.first != k.resep.musikUri
+        if (perluLogo || perluAkhiran || perluMusik) {
             // siapkan bingkai logo video dan info video akhiran sekali saja, di thread latar
             Thread {
                 siapkan(ctx, k.resep)
@@ -232,6 +234,20 @@ object PemrosesMassal {
         if (r.logoVideo && logo != null && logoCache?.first != logo) logoCache = logo to ambilBingkaiLogo(ctx, Uri.parse(logo))
         if (akhiran != null && akhiranCache?.first != akhiran) {
             akhiranCache = akhiran to runCatching { id.racik.editor.data.Galeri.keKlip(ctx, Uri.parse(akhiran)) }.getOrNull()
+        }
+        val musik = r.musikUri
+        if (musik != null && musikCache?.first != musik) musikCache = musik to durasiMedia(ctx, Uri.parse(musik))
+    }
+
+    private fun durasiMedia(ctx: Context, uri: Uri): Long {
+        val m = android.media.MediaMetadataRetriever()
+        return try {
+            m.setDataSource(ctx, uri)
+            m.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } catch (e: Exception) {
+            0L
+        } finally {
+            runCatching { m.release() }
         }
     }
 
@@ -303,7 +319,8 @@ object PemrosesMassal {
 
         val utamaDaftar = arrayListOf(utama)
         val infoAkhiran = akhiranCache?.takeIf { it.first == r.akhiranUri }?.second
-        if (!tanpaEkstra && r.akhiranUri != null && infoAkhiran != null && !infoAkhiran.foto) {
+        val pakaiAkhiran = !tanpaEkstra && r.akhiranUri != null && infoAkhiran != null && !infoAkhiran.foto
+        if (pakaiAkhiran && infoAkhiran != null) {
             val efekAkhiran = ArrayList<Effect>()
             efekAkhiran += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
             efekAkhiran += tataLetak(isi, w, h, infoAkhiran.rasio)
@@ -315,11 +332,38 @@ object PemrosesMassal {
         urutan += EditedMediaItemSequence(utamaDaftar)
         val musik = r.musikUri
         if (!aman && musik != null && r.volumeMusik > 0.001f) {
-            val m = EditedMediaItem.Builder(MediaItem.fromUri(musik))
+            // Musik dipotong pas sepanjang hasil. Urutan berulang (looping) Media3 mengikuti panjang video
+            // sebelum dipercepat, sehingga suara hasil jadi lebih panjang dari videonya.
+            val dipercepat = !polos && r.kecepatan != 1f
+            val panjangUtama = if (dipercepat) ((t.akhirMs - t.mulaiMs) / r.kecepatan).toLong() else t.akhirMs - t.mulaiMs
+            val panjangAkhiran = if (pakaiAkhiran) infoAkhiran?.durasiAsliMs ?: 0L else 0L
+            val total = panjangUtama + panjangAkhiran - 40
+            val durMusik = musikCache?.takeIf { it.first == musik }?.second ?: 0L
+            fun potongMusik(sampai: Long) = EditedMediaItem.Builder(
+                MediaItem.Builder().setUri(musik)
+                    .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(sampai).build())
+                    .build()
+            )
                 .setRemoveVideo(true)
                 .setEffects(Effects(listOf(pengeras(r.volumeMusik)) + suaraSeragam(), emptyList()))
                 .build()
-            urutan += EditedMediaItemSequence(listOf(m), true)
+            if (durMusik >= 500 && total > 0) {
+                val daftar = ArrayList<EditedMediaItem>()
+                var sisa = total
+                while (sisa > 0 && daftar.size < 500) {
+                    val n = minOf(durMusik, sisa)
+                    if (n < 100) break
+                    daftar += potongMusik(n)
+                    sisa -= n
+                }
+                if (daftar.isNotEmpty()) urutan += EditedMediaItemSequence(daftar)
+            } else {
+                val m = EditedMediaItem.Builder(MediaItem.fromUri(musik))
+                    .setRemoveVideo(true)
+                    .setEffects(Effects(listOf(pengeras(r.volumeMusik)) + suaraSeragam(), emptyList()))
+                    .build()
+                urutan += EditedMediaItemSequence(listOf(m), true)
+            }
         }
         val composition = Composition.Builder(urutan)
             .experimentalSetForceAudioTrack(!aman)
