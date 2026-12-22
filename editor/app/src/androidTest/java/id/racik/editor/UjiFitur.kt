@@ -49,7 +49,7 @@ class UjiFitur {
     private val argumen = InstrumentationRegistry.getArguments()
     private val grup = argumen.getString("grup")?.toIntOrNull() ?: 0
     private val jumlahGrup = argumen.getString("jumlahGrup")?.toIntOrNull() ?: 1
-    private val saring = argumen.getString("saring")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() && it != "-" }.orEmpty()
+    private val saring = argumen.getString("saring")?.split(",")?.map { it.trim().replace("_", " ") }?.filter { it.isNotEmpty() && it != "-" }.orEmpty()
     private var urutan = 0
     private fun giliranku(nama: String): Boolean {
         if (saring.isNotEmpty() && saring.none { nama.contains(it) }) return false
