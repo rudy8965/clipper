@@ -154,6 +154,7 @@ class Pengekspor(private val ctx: Context) {
                 putChannelMixingMatrix(ChannelMixingMatrix.create(2, 2).scaleBy(k.volume))
             }
         }
+        if (!bisu) audio += suaraSeragam()
         val b = EditedMediaItem.Builder(mi.build())
             .setRemoveAudio(bisu)
             .setEffects(Effects(audio, video))

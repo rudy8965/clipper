@@ -26,7 +26,6 @@ import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.FrameDropEffect
-import androidx.media3.effect.GaussianBlurWithFrameOverlaid
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.SpeedChangeEffect
@@ -296,6 +295,7 @@ object PemrosesMassal {
         }
         val bisu = r.volumeAsli <= 0.001f
         if (!bisu && r.volumeAsli != 1f) audio += pengeras(r.volumeAsli)
+        audio += suaraSeragam()
         val utama = EditedMediaItem.Builder(mi)
             .setRemoveAudio(bisu)
             .setEffects(Effects(audio, video))
@@ -308,7 +308,7 @@ object PemrosesMassal {
             efekAkhiran += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
             efekAkhiran += tataLetak(isi, w, h, infoAkhiran.rasio)
             utamaDaftar += EditedMediaItem.Builder(MediaItem.fromUri(r.akhiranUri))
-                .setEffects(Effects(emptyList(), efekAkhiran))
+                .setEffects(Effects(suaraSeragam(), efekAkhiran))
                 .build()
         }
         val urutan = ArrayList<EditedMediaItemSequence>()
@@ -317,7 +317,7 @@ object PemrosesMassal {
         if (!aman && musik != null && r.volumeMusik > 0.001f) {
             val m = EditedMediaItem.Builder(MediaItem.fromUri(musik))
                 .setRemoveVideo(true)
-                .setEffects(Effects(listOf<AudioProcessor>(pengeras(r.volumeMusik)), emptyList()))
+                .setEffects(Effects(listOf(pengeras(r.volumeMusik)) + suaraSeragam(), emptyList()))
                 .build()
             urutan += EditedMediaItemSequence(listOf(m), true)
         }
@@ -418,7 +418,7 @@ object PemrosesMassal {
             val sy = if (a >= b) b / a else 1f
             listOf(
                 Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_STRETCH_TO_FIT),
-                GaussianBlurWithFrameOverlaid(14f, sx, sy),
+                LatarBuram(sx, sy, w.toFloat() / h),
             )
         }
     }
