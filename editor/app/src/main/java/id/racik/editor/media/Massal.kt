@@ -303,6 +303,8 @@ object PemrosesMassal {
         val keluar = File(File(ctx.cacheDir, "massal").apply { mkdirs() }, "t${t.nomor}_${System.currentTimeMillis()}.mp4")
         val pembangun = Transformer.Builder(ctx)
         if (percobaan >= 1) pembangun.setMuxerFactory(InAppMuxer.Factory.Builder().build())
+        // HP lambat (latar buram, 4K) bisa butuh lebih dari 10 detik per sampel: matikan batas tunggu muxer
+        pembangun.setMaxDelayBetweenMuxerSamplesMs(androidx.media3.common.C.TIME_UNSET)
         val tr = pembangun
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -363,7 +365,7 @@ object PemrosesMassal {
             val sy = if (a >= b) b / a else 1f
             listOf(
                 Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_STRETCH_TO_FIT),
-                GaussianBlurWithFrameOverlaid(28f, sx, sy),
+                GaussianBlurWithFrameOverlaid(14f, sx, sy),
             )
         }
     }

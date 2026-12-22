@@ -64,6 +64,7 @@ class Pengekspor(private val ctx: Context) {
         val keluar = File(File(ctx.cacheDir, "ekspor").apply { mkdirs() }, "racik_${System.currentTimeMillis()}.mp4")
 
         val t = Transformer.Builder(ctx)
+            .setMaxDelayBetweenMuxerSamplesMs(androidx.media3.common.C.TIME_UNSET)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             .setEncoderFactory(encoder)
