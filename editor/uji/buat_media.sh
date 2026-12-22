@@ -65,7 +65,7 @@ $F -f lavfi -i "color=c=0x808080:s=720x1280:r=30" -f lavfi -i "sine=f=350:r=4410
    -vf "drawbox=x=0:y=0:w=720:h=1280:color=white:t=60" -t 4 $S3 sumber_bingkai.mp4
 $F -f lavfi -i "color=c=white:s=720x1280:r=30" -f lavfi -i "sine=f=600:r=44100,aformat=channel_layouts=stereo" \
    -vf "fade=in:0:120" -t 4 $S3 sumber_gradasi.mp4
-$F -i sumber_gradasi.mp4 -c copy -metadata:s:v:0 rotate=90 sumber_gradasi_hp.mp4
+$F -display_rotation:v:0 90 -i sumber_gradasi.mp4 -c copy sumber_gradasi_hp.mp4 2>/dev/null || $F -i sumber_gradasi.mp4 -c copy -metadata:s:v:0 rotate=90 sumber_gradasi_hp.mp4
 
 rm -f mentah.mp4
 for f in *; do echo "== $f"; ffprobe -v error -show_entries stream=codec_name,width,height,sample_rate,channels,duration -of compact "$f" || true; done

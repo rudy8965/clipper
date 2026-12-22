@@ -377,7 +377,7 @@ class UjiTahap3 {
 
     private fun ujiStiker(polos: Klip) {
         val jenis = JenisStiker.entries.filter { it != JenisStiker.GAMBAR }
-        val logo = keGaleri("logo.png").toString()
+        val logo = keGaleri("foto.jpg").toString()
         val st = jenis.mapIndexed { i, j -> LapisStiker(jenis = j, mulaiMs = i * 500L, akhirMs = i * 500L + 500, x = 0.5f, y = 0.4f, ukuran = 0.4f, goyang = i % 2 == 0) } +
             LapisStiker(jenis = JenisStiker.GAMBAR, uri = logo, mulaiMs = jenis.size * 500L, akhirMs = jenis.size * 500L + 500, x = 0.5f, y = 0.4f, ukuran = 0.5f)
         val total = st.last().akhirMs
@@ -441,14 +441,19 @@ class UjiTahap3 {
             } catch (e: Throwable) {
                 hasil(label, false, "galat ${e.javaClass.simpleName}: ${e.message}"); continue
             }
+            val rotAsli = MediaMetadataRetriever().run {
+                setDataSource(ctx, Uri.parse(k.uri))
+                val x = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+                release(); x
+            }
             val r = MediaMetadataRetriever().apply { setDataSource(ctx, Uri.parse(baru.uri)) }
             val awal = bingkai(r, 100)?.let { terang(warna(it, 0.5f, 0.5f)) } ?: -1
             val akhir = bingkai(r, baru.durasiAsliMs - 150)?.let { terang(warna(it, 0.5f, 0.5f)) } ?: -1
             val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             r.release()
             val (v, a) = trek(Uri.parse(baru.uri))
-            hasil(label, awal > 200 && akhir < 60 && abs(baru.durasiAsliMs - 4000) < 300 && a > 0 && (if (nama.contains("hp")) rot == 90 else rot == 0),
-                "terang awal $awal (harus terang), akhir $akhir (harus gelap), panjang ${baru.durasiAsliMs} ms, video $v, suara $a, rotasi $rot")
+            hasil(label, awal > 200 && akhir < 60 && abs(baru.durasiAsliMs - 4000) < 300 && a > 0 && rot == rotAsli && (k.lebar > k.tinggi) == (baru.lebar > baru.tinggi),
+                "terang awal $awal (harus terang), akhir $akhir (harus gelap), panjang ${baru.durasiAsliMs} ms, video $v, suara $a, rotasi $rot (asli $rotAsli)")
             val p = Proyek(nama = "uji balik", klip = listOf(baru))
             val uri = ekspor("$label diekspor", p) ?: continue
             sinkron("$label diekspor", uri, baru.tampilMs)
@@ -463,7 +468,7 @@ class UjiTahap3 {
         if (foto == null) { hasil("bekukan", false, "bingkai tidak terambil"); return }
         ins.runOnMainSync { st.sisipBeku(foto) }
         val p = st.proyek
-        hasil("bekukan susunan", p.klip.size == 3 && p.klip[1].foto && p.durasiMs == 6000L, "${p.klip.size} klip, ${p.durasiMs} ms")
+        hasil("bekukan susunan", p.klip.size == 3 && p.klip[1].foto && p.durasiMs == k.tampilMs + 2000, "${p.klip.size} klip, ${p.durasiMs} ms (harus ${k.tampilMs + 2000})")
         val uri = ekspor("bekukan", p) ?: return
         val r = MediaMetadataRetriever().apply { setDataSource(ctx, uri) }
         val a = bingkai(r, 2300)?.let { terang(warna(it, 0.5f, 0.5f)) } ?: -1
