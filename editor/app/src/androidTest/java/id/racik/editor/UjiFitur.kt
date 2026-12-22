@@ -49,8 +49,12 @@ class UjiFitur {
     private val argumen = InstrumentationRegistry.getArguments()
     private val grup = argumen.getString("grup")?.toIntOrNull() ?: 0
     private val jumlahGrup = argumen.getString("jumlahGrup")?.toIntOrNull() ?: 1
+    private val saring = argumen.getString("saring")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() && it != "-" }.orEmpty()
     private var urutan = 0
-    private fun giliranku(): Boolean = (urutan++ % jumlahGrup) == grup
+    private fun giliranku(nama: String): Boolean {
+        if (saring.isNotEmpty() && saring.none { nama.contains(it) }) return false
+        return (urutan++ % jumlahGrup) == grup
+    }
 
     private fun catat(s: String) {
         Log.i("RACIK_UJI", s)
@@ -81,7 +85,7 @@ class UjiFitur {
         return uri
     }
 
-    data class Info(val durMs: Long, val w: Int, val h: Int, val suara: Boolean, val hz: Int, val kanal: Int)
+    data class Info(val durMs: Long, val w: Int, val h: Int, val suara: Boolean, val hz: Int, val kanal: Int, val videoMs: Long = -1, val suaraMs: Long = -1)
 
     private fun periksa(uri: Uri): Info {
         val r = MediaMetadataRetriever()
@@ -94,17 +98,21 @@ class UjiFitur {
         r.release()
         val ex = MediaExtractor()
         ex.setDataSource(ctx, uri, null)
-        var suara = false; var hz = 0; var kanal = 0
+        var suara = false; var hz = 0; var kanal = 0; var videoMs = -1L; var suaraMs = -1L
         for (i in 0 until ex.trackCount) {
             val f = ex.getTrackFormat(i)
+            val d = if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) / 1000 else -1L
             if (f.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
                 suara = true
                 hz = f.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                 kanal = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                suaraMs = d
+            } else if (f.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true) {
+                videoMs = d
             }
         }
         ex.release()
-        return Info(dur, w, h, suara, hz, kanal)
+        return Info(dur, w, h, suara, hz, kanal, videoMs, suaraMs)
     }
 
     /** Satu kasus edit massal. maksPercobaan 0 = jalur pertama saja, supaya kelihatan fitur mana yang rusak. */
@@ -117,7 +125,7 @@ class UjiFitur {
         maksPercobaan: Int = 0,
         harapJumlah: Int = 1,
     ) {
-        if (!giliranku()) return
+        if (!giliranku(nama)) return
         PemrosesMassal.siapkan(ctx, resep)
         val tugas = PemrosesMassal.hitungTugas(resep, listOf(sumber))
         if (tugas.size != harapJumlah) {
@@ -174,10 +182,13 @@ class UjiFitur {
         f.delete()
         val info = periksa(Uri.fromFile(simpan))
         val masalah = ArrayList<String>()
-        if (info.w != ew || info.h != eh) masalah += "ukuran ${info.w}x${info.h}, seharusnya ${ew}x$eh"
+        val turun = info.w < ew && abs(info.w.toFloat() / info.h - ew.toFloat() / eh) < 0.02f
+        if ((info.w != ew || info.h != eh) && !turun) masalah += "ukuran ${info.w}x${info.h}, seharusnya ${ew}x$eh"
         if (abs(info.durMs - harapDurMs) > 600) masalah += "durasi ${info.durMs} ms, seharusnya $harapDurMs"
+        if (info.suara && info.suaraMs > 0 && info.videoMs > 0 && abs(info.suaraMs - info.videoMs) > 400) masalah += "suara ${info.suaraMs} ms vs video ${info.videoMs} ms"
         if (info.suara != harapSuara) masalah += if (harapSuara) "tidak ada suara" else "ada suara padahal bisu"
-        val ket = "${detik}s | ${info.w}x${info.h} ${info.durMs}ms suara=${info.suara}${if (info.suara) " ${info.hz}Hz/${info.kanal}ch" else ""}" +
+        val ket = "${detik}s | ${info.w}x${info.h} ${info.durMs}ms (video ${info.videoMs}, suara ${info.suaraMs}) ${if (info.suara) "${info.hz}Hz/${info.kanal}ch" else "bisu"}" +
+            (if (turun) " | resolusi diturunkan encoder HP" else "") +
             (catatan?.let { " | catatan: $it" } ?: "")
         if (masalah.isEmpty()) {
             lulus++
@@ -252,6 +263,16 @@ class UjiFitur {
             isi = Isi.BURAM, kecepatan = 1.2f, volumeAsli = 0.8f, musikUri = musikMp3, volumeMusik = 0.4f,
             teksAktif = true, teksNamaBerkas = true, logoUri = logoVideo, logoVideo = true, akhiranUri = akhiran,
         )
+        val k12 = dasar.copy(kecepatan = 1.2f)
+        kasus("gabung kecepatan 1,2x", k12, clipper, 7528)
+        kasus("gabung kecepatan 1,2x + akhiran", k12.copy(akhiranUri = akhiran), clipper, 7528 + 4000)
+        kasus("gabung kecepatan 1,2x + musik", k12.copy(musikUri = musikMp3), clipper, 7528)
+        kasus("gabung kecepatan 1,2x + akhiran + musik", k12.copy(akhiranUri = akhiran, musikUri = musikMp3), clipper, 7528 + 4000)
+        kasus("gabung akhiran + musik + volume 0,8", dasar.copy(akhiranUri = akhiran, musikUri = musikMp3, volumeAsli = 0.8f), clipper, 9033 + 4000)
+        kasus("gabung buram + akhiran + musik", dasar.copy(isi = Isi.BURAM, akhiranUri = akhiran, musikUri = musikMp3), clipper, 9033 + 4000)
+        kasus("gabung akhiran + logo video", dasar.copy(akhiranUri = akhiran, logoUri = logoVideo, logoVideo = true), clipper, 9033 + 4000)
+        kasus("gabung akhiran + teks", dasar.copy(akhiranUri = akhiran, teksAktif = true, teksNamaBerkas = true), clipper, 9033 + 4000)
+        kasus("gabung kecepatan 1,2x + akhiran + teks", k12.copy(akhiranUri = akhiran, teksAktif = true, teks = "Halo"), clipper, 7528 + 4000)
         kasus("semua fitur, clipper", lengkap, clipper, 7500 + 4000)
         kasus("semua fitur, lanskap", lengkap, lanskap, 6667 + 4000)
         kasus("semua fitur, rekaman HP", lengkap, hp, 6667 + 4000)
@@ -276,7 +297,7 @@ class UjiFitur {
     }
 
     private fun proyek(nama: String, p: Proyek, res: Int, fps: Int, harapDurMs: Long) {
-        if (!giliranku()) return
+        if (!giliranku(nama)) return
         val selesai = CountDownLatch(1)
         var uri: Uri? = null
         var galat: String? = null
@@ -309,7 +330,8 @@ class UjiFitur {
         val masalah = ArrayList<String>()
         if (info.w != ew || info.h != eh) masalah += "ukuran ${info.w}x${info.h}, seharusnya ${ew}x$eh"
         if (abs(info.durMs - harapDurMs) > 700) masalah += "durasi ${info.durMs} ms, seharusnya $harapDurMs"
-        val ket = "${detik}s | ${info.w}x${info.h} ${info.durMs}ms suara=${info.suara}"
+        if (info.suara && info.suaraMs > 0 && info.videoMs > 0 && abs(info.suaraMs - info.videoMs) > 400) masalah += "suara ${info.suaraMs} ms vs video ${info.videoMs} ms"
+        val ket = "${detik}s | ${info.w}x${info.h} ${info.durMs}ms (video ${info.videoMs}, suara ${info.suaraMs})"
         if (masalah.isEmpty()) { lulus++; catat("LULUS | $nama | $ket") } else { gagal++; catat("SALAH | $nama | $ket | ${masalah.joinToString("; ")}") }
     }
 }

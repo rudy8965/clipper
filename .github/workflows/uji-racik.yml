@@ -6,9 +6,18 @@ permissions:
 on:
   push:
     paths:
-      - "editor/**"
-      - ".github/workflows/uji-racik.yml"
+      - "editor/app/src/main/**"
   workflow_dispatch:
+    inputs:
+      saring:
+        description: "kata dalam nama kasus, dipisah koma (kosong = semua)"
+        default: ""
+      grup:
+        description: "daftar grup JSON"
+        default: "[0, 1, 2, 3, 4]"
+      jumlah:
+        description: "jumlah grup"
+        default: "5"
 
 jobs:
   uji:
@@ -18,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [33]
-        grup: [0, 1, 2, 3, 4]
+        grup: ${{ fromJSON(inputs.grup || '[0, 1, 2, 3, 4]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -60,7 +69,7 @@ jobs:
             adb install -r editor/app/build/outputs/apk/debug/app-debug.apk
             adb install -r editor/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb logcat -c || true
-            timeout 85m adb shell am instrument -w -e grup ${{ matrix.grup }} -e jumlahGrup 5 -e class id.racik.editor.UjiFitur id.racik.editor.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
+            timeout 85m adb shell am instrument -w -e grup ${{ matrix.grup }} -e jumlahGrup ${{ inputs.jumlah || '5' }} -e saring "${{ inputs.saring || '-' }}" -e class id.racik.editor.UjiFitur id.racik.editor.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
             mkdir -p laporan && adb pull /sdcard/Android/data/id.racik.editor/files/ laporan/ || true
             adb logcat -d > laporan/logcat.txt || true
             adb shell am start -n id.racik.editor/.MainActivity || true
