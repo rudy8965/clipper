@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.request.videoFrameMillis
+import id.racik.editor.model.JenisSuara
 import id.racik.editor.model.Klip
 import id.racik.editor.ui.Ik
 import id.racik.editor.ui.Inter
@@ -211,7 +212,7 @@ fun Timeline(
                         state.dipilih = null
                         state.lepasPilihanLapis()
                         if (id != null) state.suaraDipilih = id
-                        state.panel = if (id != null && proyek.suara.firstOrNull { it.id == id }?.jenis == id.racik.editor.model.JenisSuara.REKAMAN) Panel.REKAM else Panel.EFEK_SUARA
+                        state.panel = if (id != null && proyek.suara.firstOrNull { it.id == id }?.jenis == JenisSuara.REKAMAN) Panel.REKAM else Panel.EFEK_SUARA
                     },
                 )
                 Spacer(Modifier.width(setengah))
