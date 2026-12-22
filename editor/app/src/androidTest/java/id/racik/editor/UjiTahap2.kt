@@ -190,7 +190,7 @@ class UjiTahap2 {
             )
             val p = Proyek(nama = "uji sub", klip = listOf(polos), subtitle = sub, templateSub = g, subY = 0.74f)
             val nama = "subtitle tampil ${tpl.nama}"
-            val uri = ekspor(nama, p) ?: return@forEach
+            val uri = ekspor(nama, p) ?: return@forEachIndexed
             val r = MediaMetadataRetriever().apply { setDataSource(ctx, uri) }
             val zona = RectF(36f, 1280 * 0.74f - 70, 684f, 1280 * 0.74f + 70)
             val ada1 = bingkai(r, 1000)?.let { beda(it, zona) } ?: 0f
