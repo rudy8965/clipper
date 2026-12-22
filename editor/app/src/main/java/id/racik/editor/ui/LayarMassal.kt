@@ -677,7 +677,7 @@ private fun LayarProsesMassal(k: KeadaanMassal, onKeluar: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)),
                                 color = Warna.Aksen, trackColor = Warna.P3,
                             )
-                            StatusTugas.SELESAI -> T("Tersimpan di galeri", 11, FontWeight.Medium, Warna.Teks2)
+                            StatusTugas.SELESAI -> T(t.pesan ?: "Tersimpan di galeri", 11, FontWeight.Medium, if (t.pesan != null) Warna.Aksen else Warna.Teks2, baris = 2)
                             StatusTugas.GAGAL -> T(t.pesan ?: "Gagal", 11, FontWeight.Medium, Warna.Aksen2, baris = 4)
                             StatusTugas.ANTRE -> T("Menunggu giliran", 11, FontWeight.Medium, Warna.Teks3)
                         }

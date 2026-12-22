@@ -207,10 +207,10 @@ object PemrosesMassal {
                     ubahTugas(berikut.nomor) { it.copy(persen = p) }
                     _keadaan.value?.let(onProgres)
                 },
-                onSelesai = {
+                onSelesai = { catatan ->
                     lamaTotal += System.currentTimeMillis() - mulaiTugas
                     jumlahSelesai++
-                    ubahTugas(berikut.nomor) { it.copy(status = StatusTugas.SELESAI, persen = 100) }
+                    ubahTugas(berikut.nomor) { it.copy(status = StatusTugas.SELESAI, persen = 100, pesan = catatan) }
                     _keadaan.value = _keadaan.value?.copy(rataMs = lamaTotal / jumlahSelesai)
                     _keadaan.value?.let(onProgres)
                     handler.post { lanjutkan() }
@@ -235,12 +235,22 @@ object PemrosesMassal {
         t: Tugas,
         folder: String,
         onPersen: (Int) -> Unit,
-        onSelesai: () -> Unit,
+        onSelesai: (String?) -> Unit,
         onGagal: (String) -> Unit,
         percobaan: Int = 0,
     ) {
-        // percobaan 1: muxer bawaan Media3; percobaan 2: juga tanpa penurun fps, tanpa trek suara paksa dan musik
+        // Tiap percobaan ulang membuang satu kelompok fitur, supaya ketahuan mana yang membuat macet:
+        // 1: muxer bawaan Media3; 2: tanpa penurun fps, trek suara paksa dan musik;
+        // 3: tanpa akhiran dan logo video; 4: tanpa latar buram, kecepatan, teks dan logo.
         val aman = percobaan >= 2
+        val tanpaEkstra = percobaan >= 3
+        val polos = percobaan >= 4
+        val catatan = when {
+            polos -> "Selesai tanpa latar buram, kecepatan, teks dan logo"
+            tanpaEkstra -> "Selesai tanpa akhiran dan logo video"
+            aman -> "Selesai tanpa musik latar"
+            else -> null
+        }
         val k = t.sumber
         val rasio = if (r.rasio == Rasio.ASLI) k.rasio else r.rasio.w.toFloat() / r.rasio.h
         val (w, h) = ukuranUntuk(rasio, r.resolusi)
@@ -252,7 +262,7 @@ object PemrosesMassal {
             ).build()
         val video = ArrayList<Effect>()
         val audio = ArrayList<AudioProcessor>()
-        if (r.kecepatan != 1f) {
+        if (!polos && r.kecepatan != 1f) {
             video += SpeedChangeEffect(r.kecepatan)
             audio += SonicAudioProcessor().apply {
                 setSpeed(r.kecepatan)
@@ -260,9 +270,10 @@ object PemrosesMassal {
             }
         }
         if (!aman) video += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
-        video += tataLetak(r.isi, w, h, k.rasio)
-        val lapisan = gambarLapisan(ctx, r, t, w, h)
-        val bingkaiLogo = if (r.logoVideo) logoCache?.takeIf { it.first == r.logoUri }?.second.orEmpty() else emptyList()
+        val isi = if (polos && r.isi == Isi.BURAM) Isi.MUAT else r.isi
+        video += tataLetak(isi, w, h, k.rasio)
+        val lapisan = if (polos) null else gambarLapisan(ctx, r, t, w, h)
+        val bingkaiLogo = if (r.logoVideo && !tanpaEkstra) logoCache?.takeIf { it.first == r.logoUri }?.second.orEmpty() else emptyList()
         if (bingkaiLogo.isNotEmpty()) {
             video += OverlayEffect(ImmutableList.of<TextureOverlay>(LogoBergerak(bingkaiLogo, 12f, lapisan, w, h, kotakLogo(r, w, h, bingkaiLogo[0]))))
         } else if (lapisan != null) {
@@ -277,10 +288,10 @@ object PemrosesMassal {
 
         val utamaDaftar = arrayListOf(utama)
         val infoAkhiran = akhiranCache?.takeIf { it.first == r.akhiranUri }?.second
-        if (r.akhiranUri != null && infoAkhiran != null && !infoAkhiran.foto) {
+        if (!tanpaEkstra && r.akhiranUri != null && infoAkhiran != null && !infoAkhiran.foto) {
             val efekAkhiran = ArrayList<Effect>()
             efekAkhiran += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
-            efekAkhiran += tataLetak(r.isi, w, h, infoAkhiran.rasio)
+            efekAkhiran += tataLetak(isi, w, h, infoAkhiran.rasio)
             utamaDaftar += EditedMediaItem.Builder(MediaItem.fromUri(r.akhiranUri))
                 .setEffects(Effects(emptyList(), efekAkhiran))
                 .build()
@@ -303,8 +314,8 @@ object PemrosesMassal {
         val keluar = File(File(ctx.cacheDir, "massal").apply { mkdirs() }, "t${t.nomor}_${System.currentTimeMillis()}.mp4")
         val pembangun = Transformer.Builder(ctx)
         if (percobaan >= 1) pembangun.setMuxerFactory(InAppMuxer.Factory.Builder().build())
-        // HP lambat (latar buram, 4K) bisa butuh lebih dari 10 detik per sampel: matikan batas tunggu muxer
-        pembangun.setMaxDelayBetweenMuxerSamplesMs(androidx.media3.common.C.TIME_UNSET)
+        // HP lambat bisa butuh lebih dari 10 detik per sampel; lebih dari 60 detik dianggap macet
+        pembangun.setMaxDelayBetweenMuxerSamplesMs(60_000L)
         val tr = pembangun
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
@@ -321,7 +332,7 @@ object PemrosesMassal {
                     try {
                         simpanVideoKeGaleri(ctx, keluar, t.judul, folder)
                         keluar.delete()
-                        onSelesai()
+                        onSelesai(catatan)
                     } catch (e: Exception) {
                         keluar.delete()
                         onGagal("Gagal disimpan ke galeri: ${e.message}")
@@ -332,7 +343,7 @@ object PemrosesMassal {
                     handler.removeCallbacksAndMessages(null)
                     transformer = null
                     keluar.delete()
-                    if (percobaan < 2 && _keadaan.value?.dibatalkan != true) {
+                    if (percobaan < 4 && _keadaan.value?.dibatalkan != true) {
                         // coba lagi dengan pengaturan yang lebih aman
                         handler.post { kerjakan(ctx, r, t, folder, onPersen, onSelesai, onGagal, percobaan + 1) }
                     } else {
