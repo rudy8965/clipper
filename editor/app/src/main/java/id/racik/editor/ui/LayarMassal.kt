@@ -678,7 +678,7 @@ private fun LayarProsesMassal(k: KeadaanMassal, onKeluar: () -> Unit) {
                                 color = Warna.Aksen, trackColor = Warna.P3,
                             )
                             StatusTugas.SELESAI -> T("Tersimpan di galeri", 11, FontWeight.Medium, Warna.Teks2)
-                            StatusTugas.GAGAL -> T(t.pesan ?: "Gagal", 11, FontWeight.Medium, Warna.Aksen2, baris = 2)
+                            StatusTugas.GAGAL -> T(t.pesan ?: "Gagal", 11, FontWeight.Medium, Warna.Aksen2, baris = 4)
                             StatusTugas.ANTRE -> T("Menunggu giliran", 11, FontWeight.Medium, Warna.Teks3)
                         }
                     }
@@ -696,6 +696,13 @@ private fun LayarProsesMassal(k: KeadaanMassal, onKeluar: () -> Unit) {
         }
         Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (k.tuntas) {
+                if (k.gagal > 0 && !k.berjalan) {
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(Warna.P2)
+                            .clickable { PemrosesMassal.ulangiGagal(ctx) }.padding(vertical = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { T("Ulangi yang gagal", 15, FontWeight.Bold) }
+                }
                 TombolUtama("Selesai", Modifier.weight(1f), tinggi = 48.dp) {
                     PemrosesMassal.bersihkan()
                     onKeluar()

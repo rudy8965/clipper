@@ -32,6 +32,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.InAppMuxer
 import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -236,7 +237,10 @@ object PemrosesMassal {
         onPersen: (Int) -> Unit,
         onSelesai: () -> Unit,
         onGagal: (String) -> Unit,
+        percobaan: Int = 0,
     ) {
+        // percobaan 1: muxer bawaan Media3; percobaan 2: juga tanpa penurun fps, tanpa trek suara paksa dan musik
+        val aman = percobaan >= 2
         val k = t.sumber
         val rasio = if (r.rasio == Rasio.ASLI) k.rasio else r.rasio.w.toFloat() / r.rasio.h
         val (w, h) = ukuranUntuk(rasio, r.resolusi)
@@ -255,7 +259,7 @@ object PemrosesMassal {
                 setPitch(if (r.jagaNada) 1f else r.kecepatan)
             }
         }
-        video += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
+        if (!aman) video += FrameDropEffect.createDefaultFrameDropEffect(r.fps.toFloat())
         video += tataLetak(r.isi, w, h, k.rasio)
         val lapisan = gambarLapisan(ctx, r, t, w, h)
         val bingkaiLogo = if (r.logoVideo) logoCache?.takeIf { it.first == r.logoUri }?.second.orEmpty() else emptyList()
@@ -284,7 +288,7 @@ object PemrosesMassal {
         val urutan = ArrayList<EditedMediaItemSequence>()
         urutan += EditedMediaItemSequence(utamaDaftar)
         val musik = r.musikUri
-        if (musik != null && r.volumeMusik > 0.001f) {
+        if (!aman && musik != null && r.volumeMusik > 0.001f) {
             val m = EditedMediaItem.Builder(MediaItem.fromUri(musik))
                 .setRemoveVideo(true)
                 .setEffects(Effects(listOf<AudioProcessor>(pengeras(r.volumeMusik)), emptyList()))
@@ -292,12 +296,14 @@ object PemrosesMassal {
             urutan += EditedMediaItemSequence(listOf(m), true)
         }
         val composition = Composition.Builder(urutan)
-            .experimentalSetForceAudioTrack(true)
+            .experimentalSetForceAudioTrack(!aman)
             .build()
 
         val bitrate = (w.toLong() * h * r.fps * 0.15).toInt().coerceIn(2_000_000, 60_000_000)
         val keluar = File(File(ctx.cacheDir, "massal").apply { mkdirs() }, "t${t.nomor}_${System.currentTimeMillis()}.mp4")
-        val tr = Transformer.Builder(ctx)
+        val pembangun = Transformer.Builder(ctx)
+        if (percobaan >= 1) pembangun.setMuxerFactory(InAppMuxer.Factory.Builder().build())
+        val tr = pembangun
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .setAudioMimeType(MimeTypes.AUDIO_AAC)
             .setEncoderFactory(
@@ -324,7 +330,12 @@ object PemrosesMassal {
                     handler.removeCallbacksAndMessages(null)
                     transformer = null
                     keluar.delete()
-                    onGagal(exportException.message ?: exportException.errorCodeName)
+                    if (percobaan < 2 && _keadaan.value?.dibatalkan != true) {
+                        // coba lagi dengan pengaturan yang lebih aman
+                        handler.post { kerjakan(ctx, r, t, folder, onPersen, onSelesai, onGagal, percobaan + 1) }
+                    } else {
+                        onGagal(pesanGalat(exportException))
+                    }
                 }
             })
             .build()
@@ -355,6 +366,28 @@ object PemrosesMassal {
                 GaussianBlurWithFrameOverlaid(28f, sx, sy),
             )
         }
+    }
+
+    private fun pesanGalat(e: Throwable): String {
+        val bagian = ArrayList<String>()
+        var x: Throwable? = e
+        while (x != null && bagian.size < 4) {
+            val m = (x.message ?: x.javaClass.simpleName).trim()
+            if (m.isNotEmpty() && bagian.none { it == m }) bagian += m
+            x = x.cause
+        }
+        return bagian.joinToString(" · ").take(300)
+    }
+
+    /** Ulangi video yang gagal. */
+    fun ulangiGagal(ctx: Context) {
+        val k = _keadaan.value ?: return
+        if (k.berjalan) return
+        _keadaan.value = k.copy(
+            dibatalkan = false, dijeda = false,
+            tugas = k.tugas.map { if (it.status == StatusTugas.GAGAL) it.copy(status = StatusTugas.ANTRE, persen = 0, pesan = null) else it },
+        )
+        nyalakanLayanan(ctx)
     }
 
     private fun pengeras(v: Float): AudioProcessor = ChannelMixingAudioProcessor().apply {
