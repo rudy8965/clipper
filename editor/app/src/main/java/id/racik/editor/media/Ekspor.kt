@@ -53,8 +53,9 @@ class Pengekspor(private val ctx: Context) {
         onProgres: (Int) -> Unit,
         onSelesai: (Uri) -> Unit,
         onGagal: (String) -> Unit,
+        percobaan: Int = 0,
     ) {
-        berhenti = false
+        if (percobaan == 0) berhenti = false
         val (w, h) = proyek.ukuranHasil(resolusi)
         val composition = susun(ctx, proyek, w, h, fps)
 
@@ -88,7 +89,13 @@ class Pengekspor(private val ctx: Context) {
                     handler.removeCallbacksAndMessages(null)
                     transformer = null
                     keluar.delete()
-                    if (!berhenti) onGagal(exportException.message ?: exportException.errorCodeName)
+                    if (berhenti) return
+                    // galat kodek di HP kadang hanya sesaat (kodek sedang dipakai aplikasi lain): coba lagi
+                    if (percobaan < 2) {
+                        handler.postDelayed({
+                            if (!berhenti) mulai(proyek, resolusi, fps, onProgres, onSelesai, onGagal, percobaan + 1)
+                        }, 1500)
+                    } else onGagal(exportException.message ?: exportException.errorCodeName)
                 }
             })
             .build()
