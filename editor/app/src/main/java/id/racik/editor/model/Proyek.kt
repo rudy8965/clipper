@@ -34,6 +34,10 @@ data class Klip(
     val titikKurva: List<Float> = emptyList(),
     /** Uri video asli sebelum dibalik (untuk batal balik). */
     val balikDari: String? = null,
+    /** Kurangi bising suara klip. */
+    val kurangiBising: Boolean = false,
+    /** Uri video asli sebelum latarnya dihapus. */
+    val latarDari: String? = null,
 ) {
     val panjangMs: Long get() = akhirMs - mulaiMs
 
@@ -62,6 +66,7 @@ data class Klip(
         .put("grupKurva", grupKurva ?: JSONObject.NULL).put("kurva", kurva ?: JSONObject.NULL)
         .put("titikKurva", JSONArray().apply { titikKurva.forEach { put(it.toDouble()) } })
         .put("balikDari", balikDari ?: JSONObject.NULL)
+        .put("kurangiBising", kurangiBising).put("latarDari", latarDari ?: JSONObject.NULL)
 
     companion object {
         const val FOTO_BAWAAN_MS = 3000L
@@ -94,6 +99,8 @@ data class Klip(
             kurva = o.optString("kurva").takeIf { it.isNotBlank() && it != "null" },
             titikKurva = o.optJSONArray("titikKurva")?.let { a -> (0 until a.length()).map { a.getDouble(it).toFloat() } } ?: emptyList(),
             balikDari = o.optString("balikDari").takeIf { it.isNotBlank() && it != "null" },
+            kurangiBising = o.optBoolean("kurangiBising"),
+            latarDari = o.optString("latarDari").takeIf { it.isNotBlank() && it != "null" },
         )
     }
 }

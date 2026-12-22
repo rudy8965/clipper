@@ -20,7 +20,7 @@ import id.racik.editor.model.Transisi
 import id.racik.editor.model.kecepatanKurva
 import id.racik.editor.model.nilaiKurva
 
-enum class Panel { KECEPATAN, VOLUME, RASIO, URUTAN, TEKS, SUBTITLE, MUSIK, FILTER, TRANSISI, STIKER, OVERLAY, ALAT, KURVA, POTONG, REKAM, EFEK_SUARA, SAMPUL }
+enum class Panel { KECEPATAN, VOLUME, RASIO, URUTAN, TEKS, SUBTITLE, MUSIK, FILTER, TRANSISI, STIKER, OVERLAY, ALAT, KURVA, POTONG, REKAM, EFEK_SUARA, SAMPUL, AI, TEMPLATE }
 
 /** Keadaan editor: proyek, pilihan klip, posisi putar dan riwayat urung/ulang. */
 class EditorState(awal: Proyek, private val simpan: (Proyek) -> Unit) {

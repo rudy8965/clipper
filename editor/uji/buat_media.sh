@@ -67,5 +67,14 @@ $F -f lavfi -i "color=c=white:s=720x1280:r=30" -f lavfi -i "sine=f=600:r=44100,a
    -vf "fade=in:0:120" -t 4 $S3 sumber_gradasi.mp4
 $F -display_rotation:v:0 90 -i sumber_gradasi.mp4 -c copy sumber_gradasi_hp.mp4 2>/dev/null || $F -i sumber_gradasi.mp4 -c copy -metadata:s:v:0 rotate=90 sumber_gradasi_hp.mp4
 
+# tahap 4: suara berbising, musik ketukan 120 BPM, latar hijau
+$F -f lavfi -i "color=c=0x808080:s=720x1280:r=30" \
+   -f lavfi -i "aevalsrc=0.5*sin(2*PI*440*t)*lt(mod(t\,2)\,1)|0.5*sin(2*PI*440*t)*lt(mod(t\,2)\,1):s=44100" \
+   -f lavfi -i "anoisesrc=c=white:a=0.06:r=44100" \
+   -filter_complex "[1:a][2:a]amix=inputs=2:normalize=0[a]" -map 0:v -map "[a]" -t 8 $S3 sumber_bising.mp4
+$F -f lavfi -i "aevalsrc=0.9*sin(2*PI*900*t)*exp(-40*mod(t\,0.5))+0.5*sin(2*PI*80*t)*exp(-25*mod(t\,0.5)):s=44100:c=stereo" -t 12 -c:a libmp3lame -b:a 192k musik_ketukan.mp3
+$F -f lavfi -i "color=c=0x00FF00:s=720x1280:r=30" -f lavfi -i "sine=f=520:r=44100,aformat=channel_layouts=stereo" \
+   -vf "drawbox=x=260:y=540:w=200:h=200:color=0xE02020:t=fill" -t 4 $S3 sumber_hijau.mp4
+
 rm -f mentah.mp4
 for f in *; do echo "== $f"; ffprobe -v error -show_entries stream=codec_name,width,height,sample_rate,channels,duration -of compact "$f" || true; done

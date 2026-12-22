@@ -89,6 +89,7 @@ dependencies {
     implementation("androidx.media3:media3-muxer:$media3")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-video:2.7.0")
+    implementation("com.google.mlkit:segmentation-selfie:16.0.0-beta6")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     androidTestImplementation("androidx.test:runner:1.6.2")

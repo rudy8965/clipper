@@ -267,7 +267,9 @@ object GambarOverlay {
         val a = (o.tembus.coerceIn(0f, 1f) * 255).toInt()
         c.save()
         c.clipPath(jalur)
-        if (b != null) {
+        val bk = if (b != null && o.kunciWarna != 0) KunciWarna.terapkan(b, o.kunciWarna, o.kunciKuat) else b
+        if (bk != null) {
+            val b = bk
             val rot = ((putarBitmap % 360) + 360) % 360
             val bw = if (rot % 180 == 0) b.width else b.height
             val bh = if (rot % 180 == 0) b.height else b.width

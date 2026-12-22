@@ -231,6 +231,7 @@ class Pengekspor(private val ctx: Context) {
                 }
             }
             if (!bisu) audio += suaraSeragam()
+            if (!bisu && k.kurangiBising) audio += Bersih()
             val b = EditedMediaItem.Builder(mi.build())
                 .setRemoveAudio(bisu)
                 .setEffects(Effects(audio, video))

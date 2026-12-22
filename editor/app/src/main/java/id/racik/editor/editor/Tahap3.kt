@@ -125,7 +125,7 @@ private fun filterCompose(k: Klip): ColorFilter? = matriksWarna(k)?.let {
 }
 
 @Composable
-private fun BarisGeser(label: String, nilai: Float, rentang: ClosedFloatingPointRange<Float>, teks: String, onUbah: (Float) -> Unit, onSelesai: () -> Unit = {}) {
+internal fun BarisGeser(label: String, nilai: Float, rentang: ClosedFloatingPointRange<Float>, teks: String, onUbah: (Float) -> Unit, onSelesai: () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         T(label, 12, FontWeight.SemiBold, Warna.Teks2, modifier = Modifier.width(86.dp))
         Slider(
@@ -139,7 +139,7 @@ private fun BarisGeser(label: String, nilai: Float, rentang: ClosedFloatingPoint
 private fun persen(v: Float) = (v * 100).roundToInt().let { if (it > 0) "+$it" else "$it" }
 
 @Composable
-private fun Ubin(label: String, dipilih: Boolean, lebar: Int = 64, onClick: () -> Unit, isi: @Composable () -> Unit) {
+internal fun Ubin(label: String, dipilih: Boolean, lebar: Int = 64, onClick: () -> Unit, isi: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width((lebar + 6).dp)) {
         Box(
             Modifier.size(lebar.dp).clip(RoundedCornerShape(12.dp)).background(Warna.P2)
@@ -197,7 +197,7 @@ fun PanelFilter(state: EditorState, k: Klip, onTutup: () -> Unit) {
 }
 
 @Composable
-private fun Modifier.verticalScrollKecil(): Modifier = this.verticalScroll(rememberScrollState())
+internal fun Modifier.verticalScrollKecil(): Modifier = this.verticalScroll(rememberScrollState())
 
 // ---------------- transisi ----------------
 
@@ -330,6 +330,7 @@ fun PanelOverlay(state: EditorState, onTambah: () -> Unit, onTutup: () -> Unit) 
             ChipKecil("Hapus", false) { state.hapusOverlay(o.id) }
             ChipKecil("Tambah lagi", false) { onTambah() }
         }
+        BagianOverlayTahap4(state, o)
         T("Seret overlay di video untuk memindahkannya.", 11, FontWeight.Medium, Warna.Teks3)
     }
 }
@@ -419,6 +420,7 @@ fun PanelAlat(state: EditorState, k: Klip, onJeda: () -> Unit, onTutup: () -> Un
         }
         Spacer(Modifier.height(8.dp))
         T("Zoom halus: ${k.zoom.label} (ketuk lagi untuk ganti). Bekukan menyisipkan gambar diam 2 detik di garis putar.", 11, FontWeight.Medium, Warna.Teks3, baris = 3)
+        BagianKlipTahap4(state, k, onJeda)
     }
 }
 

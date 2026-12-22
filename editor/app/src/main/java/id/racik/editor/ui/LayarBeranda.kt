@@ -86,10 +86,7 @@ fun LayarBeranda(onBaru: () -> Unit, onBuka: (String) -> Unit, onMassal: (String
                     }
                 }
                 1 -> DaftarResep(onMulai = onMassal)
-                else -> Info(
-                    "user", "BRINGAS ${BuildConfig.VERSION_NAME}",
-                    "Editor video dan edit massal. Hasil ekspor tersimpan di galeri, folder Movies/BRINGAS. Proyek dan resep disimpan otomatis di HP.",
-                )
+                else -> LayarSaya()
             }
         }
         // navigasi bawah

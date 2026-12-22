@@ -382,6 +382,8 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
                     }) { state.panel = null }
                     panel == Panel.EFEK_SUARA -> PanelEfekSuara(state) { state.panel = null }
                     panel == Panel.SAMPUL -> PanelSampul(state) { state.panel = null }
+                    panel == Panel.AI -> PanelAI(state, onJeda = { player.pause() }) { state.panel = null }
+                    panel == Panel.TEMPLATE -> PanelTemplate(state) { state.panel = null }
                     else -> BilahAlat(state, onPisah = {
                         player.pause()
                         if (!state.pisah()) toast("Geser garis putih ke tengah klip untuk memisah")
@@ -567,6 +569,8 @@ private data class Alat(val ikon: String, val label: String, val aksi: () -> Uni
 @Composable
 private fun BilahAlat(state: EditorState, onPisah: () -> Unit, toast: (String) -> Unit) {
     val alat = listOf(
+        Alat("wand", "AI") { state.lepasPilihanLapis(); state.panel = Panel.AI },
+        Alat("layers", "Template") { state.panel = Panel.TEMPLATE },
         Alat("teks", "Teks") {
             state.dipilih = null
             if (state.lapisDipilih == null) {

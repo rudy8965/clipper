@@ -146,6 +146,9 @@ data class LapisOverlay(
     val tembus: Float = 1f,
     val bingkai: Boolean = true,
     val volume: Float = 1f,
+    /** Green screen: warna yang dibuat tembus (0 = mati). */
+    val kunciWarna: Int = 0,
+    val kunciKuat: Float = 0.4f,
 ) {
     val rasio: Float
         get() {
@@ -159,6 +162,7 @@ data class LapisOverlay(
         .put("mulaiMs", mulaiMs).put("akhirMs", akhirMs).put("sumberMulaiMs", sumberMulaiMs).put("durasiAsliMs", durasiAsliMs)
         .put("x", x.toDouble()).put("y", y.toDouble()).put("lebar", lebar.toDouble()).put("bentuk", bentuk.name)
         .put("tembus", tembus.toDouble()).put("bingkai", bingkai).put("volume", volume.toDouble())
+        .put("kunciWarna", kunciWarna).put("kunciKuat", kunciKuat.toDouble())
 
     companion object {
         fun dariJson(o: JSONObject) = LapisOverlay(
@@ -168,11 +172,12 @@ data class LapisOverlay(
             o.optDouble("x", 0.5).toFloat(), o.optDouble("y", 0.32).toFloat(), o.optDouble("lebar", 0.5).toFloat(),
             runCatching { BentukOverlay.valueOf(o.optString("bentuk")) }.getOrDefault(BentukOverlay.BULAT),
             o.optDouble("tembus", 1.0).toFloat(), o.optBoolean("bingkai", true), o.optDouble("volume", 1.0).toFloat(),
+            o.optInt("kunciWarna"), o.optDouble("kunciKuat", 0.4).toFloat(),
         )
     }
 }
 
-enum class JenisSuara { REKAMAN, EFEK }
+enum class JenisSuara { REKAMAN, EFEK, SUARA_TEKS, TERJEMAH }
 
 /** Suara tambahan di timeline: rekaman suara atau efek suara. */
 data class LapisSuara(

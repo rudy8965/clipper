@@ -78,10 +78,13 @@ data class MusikProyek(
     val masukPelan: Boolean = true,
     val keluarPelan: Boolean = true,
     val kecilkanAsli: Boolean = false,
+    /** Waktu ketukan musik (ms) hasil deteksi. */
+    val ketukan: List<Long> = emptyList(),
 ) {
     fun keJson(): JSONObject = JSONObject().put("uri", uri).put("nama", nama).put("durasiMs", durasiMs)
         .put("volume", volume.toDouble()).put("masukPelan", masukPelan).put("keluarPelan", keluarPelan)
         .put("kecilkanAsli", kecilkanAsli)
+        .put("ketukan", JSONArray().apply { ketukan.forEach { put(it) } })
 
     companion object {
         fun dariJson(o: JSONObject?): MusikProyek? {
@@ -90,6 +93,7 @@ data class MusikProyek(
                 o.optString("uri"), o.optString("nama"), o.optLong("durasiMs"),
                 o.optDouble("volume", 0.5).toFloat(), o.optBoolean("masukPelan", true),
                 o.optBoolean("keluarPelan", true), o.optBoolean("kecilkanAsli"),
+                o.optJSONArray("ketukan")?.let { a -> (0 until a.length()).map { a.getLong(it) } } ?: emptyList(),
             )
         }
     }
