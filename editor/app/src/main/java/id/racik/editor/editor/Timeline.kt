@@ -11,6 +11,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,6 +100,7 @@ fun Timeline(
         Column(
             Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .horizontalScroll(scroll)
         ) {
             Penggaris(totalDp, pps, Modifier.padding(start = setengah, end = setengah))
@@ -174,6 +177,46 @@ fun Timeline(
                 )
                 Spacer(Modifier.width(setengah))
             }
+            // trek tahap 3: stiker + overlay, suara tambahan
+            Spacer(Modifier.height(4.dp))
+            Row {
+                Spacer(Modifier.width(setengah))
+                TrekPotongan(
+                    totalDp, pps, warna = MERAH_MUDA_TREK, gelap = false,
+                    isi = proyek.overlay.map { Triple("o:" + it.id, it.mulaiMs to it.akhirMs, (if (it.foto) "Foto " else "Video ") + it.nama) } +
+                        proyek.stiker.map { Triple("s:" + it.id, it.mulaiMs to it.akhirMs, it.jenis.label) },
+                    dipilih = state.overlayDipilih?.let { "o:$it" } ?: state.stikerDipilih?.let { "s:$it" },
+                    kosong = "+ Stiker atau overlay",
+                    onKetuk = { id ->
+                        state.dipilih = null
+                        state.lepasPilihanLapis()
+                        when {
+                            id == null -> state.panel = Panel.STIKER
+                            id.startsWith("o:") -> { state.overlayDipilih = id.drop(2); state.panel = Panel.OVERLAY }
+                            else -> { state.stikerDipilih = id.drop(2); state.panel = Panel.STIKER }
+                        }
+                    },
+                )
+                Spacer(Modifier.width(setengah))
+            }
+            Spacer(Modifier.height(4.dp))
+            Row {
+                Spacer(Modifier.width(setengah))
+                TrekPotongan(
+                    totalDp, pps, warna = JINGGA_TREK, gelap = true,
+                    isi = proyek.suara.map { Triple(it.id, it.mulaiMs to it.akhirMs, it.nama) },
+                    dipilih = state.suaraDipilih,
+                    kosong = "+ Rekam suara atau efek suara",
+                    onKetuk = { id ->
+                        state.dipilih = null
+                        state.lepasPilihanLapis()
+                        if (id != null) state.suaraDipilih = id
+                        state.panel = if (id != null && proyek.suara.firstOrNull { it.id == id }?.jenis == id.racik.editor.model.JenisSuara.REKAMAN) Panel.REKAM else Panel.EFEK_SUARA
+                    },
+                )
+                Spacer(Modifier.width(setengah))
+            }
+            Spacer(Modifier.height(8.dp))
         }
 
         // tombol bisukan semua suara asli
@@ -201,7 +244,7 @@ fun Timeline(
                 .align(Alignment.TopCenter)
                 .padding(top = 22.dp)
                 .width(2.dp)
-                .height(TINGGI_KLIP + 130.dp)
+                .height(TINGGI_KLIP + 190.dp)
                 .background(Color.White)
         )
         Box(
@@ -218,6 +261,8 @@ fun Timeline(
 val UNGU_TREK = Color(0xFF8B5CF6)
 val KUNING_TREK = Color(0xFFFACC15)
 val HIJAU_TREK = Color(0xFF34D399)
+val MERAH_MUDA_TREK = Color(0xFFEC4899)
+val JINGGA_TREK = Color(0xFFFB923C)
 
 /** Satu trek berisi potongan berwaktu (teks, subtitle, musik). Ketuk potongan atau ruang kosong. */
 @Composable
@@ -315,7 +360,18 @@ private fun KotakKlip(
                 if (!k.foto && k.kecepatan != 1f) Lencana("speed", formatKecepatan(k.kecepatan))
                 if (!k.foto && k.volume <= 0.001f) Lencana("mute", null)
                 if (k.rotasi != 0) Lencana("rotate", "${k.rotasi}°")
+                if (k.filter != id.racik.editor.model.Filter.ASLI || !k.atur.kosong) Lencana("filter", if (k.filter != id.racik.editor.model.Filter.ASLI) k.filter.label else null)
+                if (k.zoom != id.racik.editor.model.ZoomKlip.TANPA) Lencana("zoom", null)
+                if (k.cermin) Lencana("flip", null)
+                if (k.balikDari != null) Lencana("undo", null)
             }
+        }
+        if (k.transisi != id.racik.editor.model.Transisi.TANPA) {
+            Box(
+                Modifier.align(Alignment.CenterStart).offset(x = (-9).dp).size(18.dp).clip(RoundedCornerShape(5.dp))
+                    .background(Color.White),
+                contentAlignment = Alignment.Center,
+            ) { Ik("transisi", 13.dp, Color(0xFF111111)) }
         }
         if (dipilih) {
             Box(Modifier.matchParentSize().border(2.5.dp, Color.White, bentuk))

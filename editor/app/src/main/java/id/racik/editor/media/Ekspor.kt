@@ -16,6 +16,7 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.audio.SonicAudioProcessor
+import androidx.media3.effect.Crop
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.TextureOverlay
@@ -35,6 +36,8 @@ import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import id.racik.editor.model.Klip
 import id.racik.editor.model.Proyek
+import id.racik.editor.model.Transisi
+import id.racik.editor.model.ZoomKlip
 import java.io.File
 
 /** Merakit proyek menjadi satu MP4 (H.264 + AAC) dengan Media3 Transformer, lalu menyimpannya ke galeri. */
@@ -73,7 +76,7 @@ class Pengekspor(private val ctx: Context) {
                     handler.removeCallbacksAndMessages(null)
                     transformer = null
                     try {
-                        val uri = simpanVideoKeGaleri(ctx, keluar, proyek.nama, "Racik")
+                        val uri = simpanVideoKeGaleri(ctx, keluar, proyek.nama, "BRINGAS")
                         keluar.delete()
                         onSelesai(uri)
                     } catch (e: Exception) {
@@ -117,12 +120,30 @@ class Pengekspor(private val ctx: Context) {
     }
 
     companion object {
-        /** Susun proyek menjadi Composition: klip, musik latar (dipotong pas) dan lapisan teks + subtitle. */
+        /** Susun proyek menjadi Composition: klip, musik latar, suara tambahan, lapisan teks/subtitle/stiker/overlay/sampul. */
         fun susun(ctx: Context, proyek: Proyek, w: Int, h: Int, fps: Int): Composition {
             val m = proyek.musik
             val redam = if (m != null && m.kecilkanAsli) 0.35f else 1f
             val urutan = ArrayList<EditedMediaItemSequence>()
-            urutan += EditedMediaItemSequence(proyek.klip.map { keItem(it, w, h, fps, proyek.penuhi, redam) })
+            val sesi = Any()
+            val klip = proyek.klip
+            val items = klip.mapIndexed { i, k ->
+                // posisi klip di grup kurva kecepatan, supaya zoom halus berlanjut di semua potongan
+                var off = 0L
+                var tot = k.tampilMs
+                if (k.grupKurva != null) {
+                    var a = i
+                    while (a > 0 && klip[a - 1].grupKurva == k.grupKurva) a--
+                    var b = i
+                    while (b < klip.lastIndex && klip[b + 1].grupKurva == k.grupKurva) b++
+                    off = (a until i).sumOf { klip[it].tampilMs }
+                    tot = (a..b).sumOf { klip[it].tampilMs }
+                }
+                val berikut = klip.getOrNull(i + 1)
+                val simpanAkhir = berikut != null && berikut.transisi != Transisi.TANPA
+                keItem(k, w, h, fps, proyek.penuhi, redam, sesi, i, off, tot, simpanAkhir)
+            }
+            urutan += EditedMediaItemSequence(items)
             val total = proyek.durasiMs
             if (m != null && m.volume > 0.001f && m.durasiMs >= 500 && total > 0) {
                 // musik dijajar sepanjang video, tanpa urutan berulang (lihat Massal.kt)
@@ -145,8 +166,9 @@ class Pengekspor(private val ctx: Context) {
                 }
                 if (daftar.isNotEmpty()) urutan += EditedMediaItemSequence(daftar)
             }
+            urutan += LajurSuara.susun(ctx, proyek, total)
             val b = Composition.Builder(urutan).experimentalSetForceAudioTrack(true)
-            if (proyek.teks.isNotEmpty() || proyek.subtitle.isNotEmpty()) {
+            if (GambarLapis.adaLapisan(proyek)) {
                 b.setEffects(
                     Effects(
                         emptyList(),
@@ -157,51 +179,63 @@ class Pengekspor(private val ctx: Context) {
             return b.build()
         }
 
-        private fun keItem(k: Klip, w: Int, h: Int, fps: Int, penuhi: Boolean, redam: Float = 1f): EditedMediaItem {
-        val mi = MediaItem.Builder().setUri(k.uri)
-        if (k.foto) {
-            mi.setImageDurationMs(k.panjangMs).setMimeType(k.mime)
-        } else {
-            mi.setClippingConfiguration(
-                MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(k.mulaiMs)
-                    .setEndPositionMs(k.akhirMs)
-                    .build()
-            )
-        }
+        private fun keItem(
+            k: Klip, w: Int, h: Int, fps: Int, penuhi: Boolean, redam: Float,
+            sesi: Any, indeks: Int, offsetMs: Long, totalMs: Long, simpanAkhir: Boolean,
+        ): EditedMediaItem {
+            val mi = MediaItem.Builder().setUri(k.uri)
+            if (k.foto) {
+                mi.setImageDurationMs(k.panjangMs).setMimeType(k.mime)
+            } else {
+                mi.setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(k.mulaiMs)
+                        .setEndPositionMs(k.akhirMs)
+                        .build()
+                )
+            }
 
-        val video = ArrayList<Effect>()
-        val audio = ArrayList<AudioProcessor>()
-        if (!k.foto && k.kecepatan != 1f) {
-            video += SpeedChangeEffect(k.kecepatan)
-            audio += SonicAudioProcessor().apply {
-                setSpeed(k.kecepatan)
-                setPitch(if (k.jagaNada) 1f else k.kecepatan)
+            val video = ArrayList<Effect>()
+            val audio = ArrayList<AudioProcessor>()
+            if (!k.foto && k.kecepatan != 1f) {
+                video += SpeedChangeEffect(k.kecepatan)
+                audio += SonicAudioProcessor().apply {
+                    setSpeed(k.kecepatan)
+                    setPitch(if (k.jagaNada) 1f else k.kecepatan)
+                }
             }
-        }
-        if (k.rotasi % 360 != 0) {
-            // derajat positif Media3 = berlawanan jarum jam; tombol Putar memutar searah jarum jam
-            video += ScaleAndRotateTransformation.Builder().setRotationDegrees(-k.rotasi.toFloat()).build()
-        }
-        if (!k.foto) video += FrameDropEffect.createDefaultFrameDropEffect(fps.toFloat())
-        video += Presentation.createForWidthAndHeight(
-            w, h,
-            if (penuhi) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT,
-        )
-        val bisu = k.foto || k.volume <= 0.001f
-        val vol = k.volume * redam
-        if (!bisu && vol != 1f) {
-            audio += ChannelMixingAudioProcessor().apply {
-                putChannelMixingMatrix(ChannelMixingMatrix.create(1, 2).scaleBy(vol))
-                putChannelMixingMatrix(ChannelMixingMatrix.create(2, 2).scaleBy(vol))
+            if (k.rotasi % 360 != 0) {
+                // derajat positif Media3 = berlawanan jarum jam; tombol Putar memutar searah jarum jam
+                video += ScaleAndRotateTransformation.Builder().setRotationDegrees(-k.rotasi.toFloat()).build()
             }
+            val c = k.potong
+            if (!c.kosong) {
+                video += Crop(-1f + 2f * c.kiri, 1f - 2f * c.kanan, -1f + 2f * c.bawah, 1f - 2f * c.atas)
+            }
+            if (!k.foto) video += FrameDropEffect.createDefaultFrameDropEffect(fps.toFloat())
+            video += Presentation.createForWidthAndHeight(
+                w, h,
+                if (penuhi) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT,
+            )
+            val warna = NilaiWarna.dari(k)
+            val transisi = if (indeks > 0) k.transisi else Transisi.TANPA
+            if (!warna.netral || k.zoom != ZoomKlip.TANPA || k.cermin || transisi != Transisi.TANPA || simpanAkhir) {
+                video += EfekKlip(warna, k.zoom, k.cermin, transisi, k.transisiMs.coerceIn(100, 2000), offsetMs, totalMs, sesi, indeks, simpanAkhir)
+            }
+            val bisu = k.foto || k.volume <= 0.001f
+            val vol = k.volume * redam
+            if (!bisu && vol != 1f) {
+                audio += ChannelMixingAudioProcessor().apply {
+                    putChannelMixingMatrix(ChannelMixingMatrix.create(1, 2).scaleBy(vol))
+                    putChannelMixingMatrix(ChannelMixingMatrix.create(2, 2).scaleBy(vol))
+                }
+            }
+            if (!bisu) audio += suaraSeragam()
+            val b = EditedMediaItem.Builder(mi.build())
+                .setRemoveAudio(bisu)
+                .setEffects(Effects(audio, video))
+            if (k.foto) b.setFrameRate(fps)
+            return b.build()
         }
-        if (!bisu) audio += suaraSeragam()
-        val b = EditedMediaItem.Builder(mi.build())
-            .setRemoveAudio(bisu)
-            .setEffects(Effects(audio, video))
-        if (k.foto) b.setFrameRate(fps)
-        return b.build()
     }
-}
 }

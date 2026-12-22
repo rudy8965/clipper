@@ -119,7 +119,7 @@ object PemrosesMassal {
 
     fun mulai(ctx: Context, resep: Resep, sumber: List<Klip>) {
         if (_keadaan.value?.berjalan == true) return
-        val folder = "Racik/Massal_" + SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+        val folder = "BRINGAS/Massal_" + SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
         _keadaan.value = KeadaanMassal(resep, hitungTugas(resep, sumber), folder)
         lamaTotal = 0
         jumlahSelesai = 0

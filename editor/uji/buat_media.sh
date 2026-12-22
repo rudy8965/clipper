@@ -55,5 +55,17 @@ if command -v espeak-ng >/dev/null; then
   rm -f bicara.wav
 fi
 
+# tahap 3: warna polos, belah dua, bingkai putih, gradasi waktu
+S3="-c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 128k"
+$F -f lavfi -i "color=c=0xE02020:s=720x1280:r=30" -f lavfi -i "sine=f=400:r=44100,aformat=channel_layouts=stereo" -t 2 $S3 sumber_merah.mp4
+$F -f lavfi -i "color=c=0x2040E0:s=720x1280:r=30" -f lavfi -i "sine=f=500:r=44100,aformat=channel_layouts=stereo" -t 2 $S3 sumber_biru.mp4
+$F -f lavfi -i "color=c=0xE02020:s=360x1280:r=30" -f lavfi -i "color=c=0x2040E0:s=360x1280:r=30" -f lavfi -i "sine=f=450:r=44100,aformat=channel_layouts=stereo" \
+   -filter_complex "[0:v][1:v]hstack[v]" -map "[v]" -map 2:a -t 4 $S3 sumber_belah.mp4
+$F -f lavfi -i "color=c=0x808080:s=720x1280:r=30" -f lavfi -i "sine=f=350:r=44100,aformat=channel_layouts=stereo" \
+   -vf "drawbox=x=0:y=0:w=720:h=1280:color=white:t=60" -t 4 $S3 sumber_bingkai.mp4
+$F -f lavfi -i "color=c=white:s=720x1280:r=30" -f lavfi -i "sine=f=600:r=44100,aformat=channel_layouts=stereo" \
+   -vf "fade=in:0:120" -t 4 $S3 sumber_gradasi.mp4
+$F -i sumber_gradasi.mp4 -c copy -metadata:s:v:0 rotate=90 sumber_gradasi_hp.mp4
+
 rm -f mentah.mp4
 for f in *; do echo "== $f"; ffprobe -v error -show_entries stream=codec_name,width,height,sample_rate,channels,duration -of compact "$f" || true; done

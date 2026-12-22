@@ -12,7 +12,7 @@ import java.io.File
 /** Salin berkas MP4 ke galeri di Movies/<folder>. */
 fun simpanVideoKeGaleri(ctx: Context, berkas: File, nama: String, folder: String): Uri {
     val bersih = nama.replace(Regex("[^A-Za-z0-9 ._-]"), "").trim().replace(' ', '_').take(60).ifBlank { "video" }
-    val namaBerkas = "Racik_${bersih}_${System.currentTimeMillis() % 100_000_000}.mp4"
+    val namaBerkas = "BRINGAS_${bersih}_${System.currentTimeMillis() % 100_000_000}.mp4"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         val cv = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, namaBerkas)

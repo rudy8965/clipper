@@ -87,8 +87,8 @@ fun LayarBeranda(onBaru: () -> Unit, onBuka: (String) -> Unit, onMassal: (String
                 }
                 1 -> DaftarResep(onMulai = onMassal)
                 else -> Info(
-                    "user", "Racik ${BuildConfig.VERSION_NAME}",
-                    "Editor video dan edit massal. Hasil ekspor tersimpan di galeri, folder Movies/Racik. Proyek dan resep disimpan otomatis di HP.",
+                    "user", "BRINGAS ${BuildConfig.VERSION_NAME}",
+                    "Editor video dan edit massal. Hasil ekspor tersimpan di galeri, folder Movies/BRINGAS. Proyek dan resep disimpan otomatis di HP.",
                 )
             }
         }
@@ -117,7 +117,7 @@ private fun Kepala(onBaru: () -> Unit, onMassal: () -> Unit, onResep: () -> Unit
                 Ik("play", 16.dp, Color.White)
             }
             Spacer(Modifier.width(10.dp))
-            T("Racik", 24, FontWeight.ExtraBold)
+            T("BRINGAS", 24, FontWeight.ExtraBold)
         }
         // kartu proyek baru
         Box(
@@ -237,7 +237,7 @@ private fun KartuProyek(p: Proyek, onBuka: () -> Unit, onBerubah: () -> Unit) {
             onDismissRequest = { hapus = false },
             containerColor = Warna.P1,
             title = { T("Hapus proyek?", 18, FontWeight.Bold) },
-            text = { T("\"${p.nama}\" akan dihapus dari Racik. Video asli di galeri tidak ikut terhapus.", 14, FontWeight.Medium, Warna.Teks2, baris = 4) },
+            text = { T("\"${p.nama}\" akan dihapus dari BRINGAS. Video asli di galeri tidak ikut terhapus.", 14, FontWeight.Medium, Warna.Teks2, baris = 4) },
             confirmButton = {
                 Box(Modifier.clip(RoundedCornerShape(16.dp)).clickable {
                     Gudang.hapus(ctx, p.id); hapus = false; onBerubah()

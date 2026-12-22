@@ -120,6 +120,9 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
     var main by remember { mutableStateOf(false) }
     var layarPenuh by remember { mutableStateOf(false) }
     var tambah by remember { mutableStateOf(awal.klip.isEmpty()) }
+    var tambahOverlay by remember { mutableStateOf(false) }
+    var merekam by remember { mutableStateOf(false) }
+    val suaraMain = remember { HashMap<String, android.media.MediaPlayer>() }
     var lembarEkspor by remember { mutableStateOf(false) }
     var ekspor by remember { mutableStateOf<StatusEkspor?>(null) }
     val pengekspor = remember { Pengekspor(ctx.applicationContext) }
@@ -133,7 +136,7 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
         val s = if (k.foto) 1f else k.kecepatan
         player.playbackParameters = PlaybackParameters(s, if (k.foto || k.jagaNada) 1f else s)
         val redam = if (state.proyek.musik?.kecilkanAsli == true) 0.35f else 1f
-        player.volume = if (k.foto) 0f else (k.volume * redam).coerceIn(0f, 1f)
+        player.volume = if (k.foto || merekam) 0f else (k.volume * redam).coerceIn(0f, 1f)
     }
 
     fun cari(t: Long) {
@@ -172,6 +175,7 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
             player.removeListener(l)
             player.release()
             pemutarMusik.release()
+            suaraMain.values.forEach { runCatching { it.release() } }
             pengekspor.batal()
             view.keepScreenOn = false
         }
@@ -208,9 +212,27 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
 
     // putar: timeline mengikuti garis putar
     LaunchedEffect(main) {
+        var lalu = state.waktuMs
+        if (!main) {
+            suaraMain.values.forEach { runCatching { it.release() } }
+            suaraMain.clear()
+        }
         while (main) {
             withFrameNanos { }
             val t = posisiGlobal()
+            // pratinjau rekaman dan efek suara: mulai saat garis putar melewati awalnya
+            if (!merekam) for (sx in state.proyek.suara) {
+                if (sx.mulaiMs in (lalu + 1)..t || (lalu == t && sx.mulaiMs == t)) {
+                    suaraMain.remove(sx.id)?.let { runCatching { it.release() } }
+                    runCatching {
+                        android.media.MediaPlayer().apply {
+                            setDataSource(ctx, Uri.parse(sx.uri)); prepare()
+                            val v = sx.volume.coerceIn(0f, 1f); setVolume(v, v); start()
+                        }
+                    }.getOrNull()?.let { suaraMain[sx.id] = it }
+                }
+            }
+            lalu = t
             state.waktuMs = t
             scroll.scrollTo((t / 1000f * pxPerDetik()).toInt())
         }
@@ -331,7 +353,8 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
                 val k = state.klipDipilih
                 val panel = when (state.panel) {
                     Panel.KECEPATAN, Panel.VOLUME -> if (k != null && !k.foto) state.panel else null
-                    Panel.URUTAN -> if (k != null) state.panel else null
+                    Panel.URUTAN, Panel.FILTER, Panel.TRANSISI, Panel.ALAT, Panel.POTONG -> if (k != null) state.panel else null
+                    Panel.KURVA -> if (k != null && !k.foto) state.panel else null
                     else -> state.panel
                 }
                 when {
@@ -345,6 +368,20 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
                         scope.launch { scroll.scrollTo((t / 1000f * pxPerDetik()).toInt()) }
                     }
                     panel == Panel.MUSIK -> PanelMusik(state) { state.panel = null }
+                    panel == Panel.FILTER && k != null -> PanelFilter(state, k) { state.panel = null }
+                    panel == Panel.TRANSISI && k != null -> PanelTransisi(state, k) { state.panel = null }
+                    panel == Panel.STIKER -> PanelStiker(state) { state.panel = null }
+                    panel == Panel.OVERLAY -> PanelOverlay(state, onTambah = { player.pause(); tambahOverlay = true }) { state.panel = null }
+                    panel == Panel.ALAT && k != null -> PanelAlat(state, k, onJeda = { player.pause() }) { state.panel = null }
+                    panel == Panel.KURVA && k != null -> PanelKurva(state, k) { state.panel = Panel.ALAT }
+                    panel == Panel.POTONG && k != null -> PanelPotong(state, k) { state.panel = Panel.ALAT }
+                    panel == Panel.REKAM -> PanelRekam(state, onPutar = { on ->
+                        merekam = on
+                        terapkanParameter()
+                        if (on) player.play() else player.pause()
+                    }) { state.panel = null }
+                    panel == Panel.EFEK_SUARA -> PanelEfekSuara(state) { state.panel = null }
+                    panel == Panel.SAMPUL -> PanelSampul(state) { state.panel = null }
                     else -> BilahAlat(state, onPisah = {
                         player.pause()
                         if (!state.pisah()) toast("Geser garis putih ke tengah klip untuk memisah")
@@ -400,6 +437,15 @@ fun LayarEditor(awal: Proyek, onKeluar: () -> Unit) {
             )
         }
 
+        if (tambahOverlay) {
+            LayarGaleri(
+                onTutup = { tambahOverlay = false },
+                onSelesai = { daftar ->
+                    tambahOverlay = false
+                    daftar.firstOrNull()?.let { state.tambahOverlay(it); state.panel = Panel.OVERLAY }
+                },
+            )
+        }
         if (tambah) {
             LayarGaleri(
                 onTutup = {
@@ -446,13 +492,44 @@ private fun Pratinjau(player: ExoPlayer, state: EditorState, proyek: Proyek, kli
         val wv = w.value
         val hv = h.value
         val skala = if (!miring) 1f else if (proyek.penuhi) max(wv / hv, hv / wv) else min(wv / hv, hv / wv)
+        // perkiraan efek klip untuk pratinjau (hasil sebenarnya dibuat shader saat ekspor)
+        val matriks = klip?.let { matriksWarna(it) }
+        val lokal = state.klipDi(state.waktuMs)?.second ?: 0L
+        val q = if (klip != null && klip.tampilMs > 0) (lokal.toFloat() / klip.tampilMs).coerceIn(0f, 1f) else 0f
+        val m = q * q * (3 - 2 * q)
+        var zoomS = 1f
+        var zoomX = 0f
+        when (klip?.zoom) {
+            id.racik.editor.model.ZoomKlip.MASUK -> zoomS = 1f + 0.16f * m
+            id.racik.editor.model.ZoomKlip.KELUAR -> zoomS = 1.16f - 0.16f * m
+            id.racik.editor.model.ZoomKlip.KIRI -> { zoomS = 1.14f; zoomX = -(0.05f - 0.1f * m) }
+            id.racik.editor.model.ZoomKlip.KANAN -> { zoomS = 1.14f; zoomX = -(-0.05f + 0.1f * m) }
+            else -> {}
+        }
+        val pc = klip?.potong
+        val cropS = if (pc == null || pc.kosong) 1f else 1f / min(1f - pc.kiri - pc.kanan, 1f - pc.atas - pc.bawah).coerceAtLeast(0.1f)
+        val cropX = if (pc == null) 0f else (pc.kanan - pc.kiri) / 2f
+        val cropY = if (pc == null) 0f else (pc.bawah - pc.atas) / 2f
+        val cermin = if (klip?.cermin == true) -1f else 1f
+        val efekLapis = Modifier.graphicsLayer {
+            scaleX = zoomS * cropS * cermin
+            scaleY = zoomS * cropS
+            translationX = (zoomX * zoomS + cropX * cropS) * size.width
+            translationY = cropY * cropS * size.height
+        }
         Box(Modifier.size(w, h).clipToBounds().background(Color.Black)) {
+            Box(Modifier.fillMaxSize().then(efekLapis)) {
             AndroidView(
                 factory = { c ->
                     (LayoutInflater.from(c).inflate(R.layout.pemutar, null) as PlayerView).also { it.player = player }
                 },
                 update = {
                     it.resizeMode = if (proyek.penuhi) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    if (android.os.Build.VERSION.SDK_INT >= 31) {
+                        it.setRenderEffect(matriks?.let { mx ->
+                            android.graphics.RenderEffect.createColorFilterEffect(android.graphics.ColorMatrixColorFilter(mx))
+                        })
+                    }
                 },
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     rotationZ = rot.toFloat()
@@ -465,12 +542,14 @@ private fun Pratinjau(player: ExoPlayer, state: EditorState, proyek: Proyek, kli
                     model = Uri.parse(klip.uri),
                     contentDescription = null,
                     contentScale = if (proyek.penuhi) ContentScale.Crop else ContentScale.Fit,
+                    colorFilter = matriks?.let { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(it.array)) },
                     modifier = Modifier.fillMaxSize().background(Color.Black).graphicsLayer {
                         rotationZ = rot.toFloat()
                         scaleX = skala
                         scaleY = skala
                     },
                 )
+            }
             }
             if (proyek.klip.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -498,6 +577,27 @@ private fun BilahAlat(state: EditorState, onPisah: () -> Unit, toast: (String) -
         },
         Alat("cc", "Subtitle") { state.panel = Panel.SUBTITLE },
         Alat("musik", "Musik") { state.panel = Panel.MUSIK },
+        Alat("filter", "Filter") {
+            if (state.pastikanPilihan() == null) toast("Belum ada klip") else state.panel = Panel.FILTER
+        },
+        Alat("transisi", "Transisi") {
+            val k = state.pastikanPilihan()
+            if (k == null) toast("Belum ada klip")
+            else {
+                // sambungan terdekat dengan garis putar
+                val i = state.proyek.klip.indexOfFirst { it.id == k.id }
+                if (i == 0 && state.proyek.klip.size > 1) state.dipilih = state.proyek.klip[1].id
+                state.panel = Panel.TRANSISI
+            }
+        },
+        Alat("stiker", "Stiker") { state.lepasPilihanLapis(); state.panel = Panel.STIKER },
+        Alat("overlay", "Overlay") { state.lepasPilihanLapis(); state.panel = Panel.OVERLAY },
+        Alat("sliders", "Edit klip") {
+            if (state.pastikanPilihan() == null) toast("Belum ada klip") else state.panel = Panel.ALAT
+        },
+        Alat("mic", "Rekam") { state.lepasPilihanLapis(); state.panel = Panel.REKAM },
+        Alat("sfx", "Efek suara") { state.lepasPilihanLapis(); state.panel = Panel.EFEK_SUARA },
+        Alat("sampul", "Sampul") { state.panel = Panel.SAMPUL },
         Alat("split", "Pisah", onPisah),
         Alat("speed", "Kecepatan") {
             val k = state.pastikanPilihan()
@@ -583,7 +683,7 @@ private fun LembarEkspor(state: EditorState, onEkspor: () -> Unit) {
         ) {
             Ik("check", 20.dp, Warna.Hijau)
             Spacer(Modifier.width(10.dp))
-            T("Tanpa tanda air, langsung ke galeri (Movies/Racik)", 13, FontWeight.SemiBold, baris = 2)
+            T("Tanpa tanda air, langsung ke galeri (Movies/BRINGAS)", 13, FontWeight.SemiBold, baris = 2)
         }
         Spacer(Modifier.height(18.dp))
         TombolUtama("Ekspor ke galeri", Modifier.fillMaxWidth(), tinggi = 52.dp, onClick = onEkspor)
@@ -630,7 +730,7 @@ private fun LayarProses(st: StatusEkspor, onBatal: () -> Unit, onTutup: () -> Un
                     Spacer(Modifier.height(16.dp))
                     T("Tersimpan di galeri", 18, FontWeight.ExtraBold)
                     Spacer(Modifier.height(4.dp))
-                    T("Folder Movies/Racik", 13, FontWeight.Medium, Warna.Teks2)
+                    T("Folder Movies/BRINGAS", 13, FontWeight.Medium, Warna.Teks2)
                     Spacer(Modifier.height(20.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(

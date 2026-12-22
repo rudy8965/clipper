@@ -41,13 +41,13 @@ jobs:
       - name: Beri nama
         run: |
           mkdir -p keluar
-          cp editor/app/build/outputs/apk/release/*.apk keluar/racik.apk
+          cp editor/app/build/outputs/apk/release/*.apk keluar/bringas.apk
           ls -la keluar
 
       - uses: actions/upload-artifact@v4
         with:
-          name: racik-apk
-          path: keluar/racik.apk
+          name: bringas-apk
+          path: keluar/bringas.apk
           retention-days: 30
 
       # Rilis uji: APK bisa diunduh langsung dari HP
@@ -55,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete racik-uji -y --cleanup-tag || true
-          gh release create racik-uji keluar/racik.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Racik uji 0.1.${{ github.run_number }}" \
-            --notes "Editor video Racik (tahap 1) dari branch ${GITHUB_REF_NAME}. Pasang manual (izinkan instal dari sumber tidak dikenal)."
+          gh release delete bringas-uji -y --cleanup-tag || true
+          gh release create bringas-uji keluar/bringas.apk --prerelease --target "$GITHUB_SHA" \
+            --title "BRINGAS uji 0.1.${{ github.run_number }}" \
+            --notes "Editor video BRINGAS dari branch ${GITHUB_REF_NAME}. Pasang manual (izinkan instal dari sumber tidak dikenal)."

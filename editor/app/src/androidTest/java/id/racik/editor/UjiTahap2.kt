@@ -19,7 +19,7 @@ import id.racik.editor.media.Pengekspor
 import id.racik.editor.media.Transkrip
 import id.racik.editor.model.AnimasiTeks
 import id.racik.editor.model.BarisSub
-import id.racik.editor.model.GayaSub
+import id.racik.editor.model.TEMPLATE_SUB
 import id.racik.editor.model.Klip
 import id.racik.editor.model.LapisTeks
 import id.racik.editor.model.MusikProyek
@@ -183,13 +183,13 @@ class UjiTahap2 {
     }
 
     private fun ujiSubtitle(polos: Klip) {
-        GayaSub.entries.forEach { g ->
+        TEMPLATE_SUB.forEachIndexed { g, tpl ->
             val sub = listOf(
                 BarisSub(mulaiMs = 300, akhirMs = 1800, teks = "akhirnya sampai juga di pantai ini"),
                 BarisSub(mulaiMs = 2600, akhirMs = 4200, teks = "airnya jernih banget lihat deh"),
             )
-            val p = Proyek(nama = "uji sub", klip = listOf(polos), subtitle = sub, gayaSub = g, subY = 0.74f)
-            val nama = "subtitle tampil ${g.label}"
+            val p = Proyek(nama = "uji sub", klip = listOf(polos), subtitle = sub, templateSub = g, subY = 0.74f)
+            val nama = "subtitle tampil ${tpl.nama}"
             val uri = ekspor(nama, p) ?: return@forEach
             val r = MediaMetadataRetriever().apply { setDataSource(ctx, uri) }
             val zona = RectF(36f, 1280 * 0.74f - 70, 684f, 1280 * 0.74f + 70)

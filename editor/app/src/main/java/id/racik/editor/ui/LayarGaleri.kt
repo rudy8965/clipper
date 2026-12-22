@@ -182,7 +182,7 @@ fun LayarGaleri(
             ) {
                 Ik("photo", 48.dp, Warna.Teks3)
                 Spacer(Modifier.height(12.dp))
-                T("Racik perlu izin membaca video dan foto di galeri.", 15, FontWeight.SemiBold, rata = androidx.compose.ui.text.style.TextAlign.Center, baris = 3)
+                T("BRINGAS perlu izin membaca video dan foto di galeri.", 15, FontWeight.SemiBold, rata = androidx.compose.ui.text.style.TextAlign.Center, baris = 3)
                 Spacer(Modifier.height(18.dp))
                 TombolUtama("Izinkan akses", tinggi = 44.dp, ukuranTeks = 14) {
                     if (sudahMinta) {

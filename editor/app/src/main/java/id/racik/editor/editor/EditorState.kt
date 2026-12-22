@@ -6,14 +6,21 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import id.racik.editor.model.BarisSub
-import id.racik.editor.model.GayaSub
 import id.racik.editor.model.Klip
 import id.racik.editor.model.LapisTeks
 import id.racik.editor.model.MusikProyek
 import id.racik.editor.model.Proyek
 import id.racik.editor.model.TemplateTeks
+import id.racik.editor.model.JenisStiker
+import id.racik.editor.model.LapisOverlay
+import id.racik.editor.model.LapisStiker
+import id.racik.editor.model.LapisSuara
+import id.racik.editor.model.Sampul
+import id.racik.editor.model.Transisi
+import id.racik.editor.model.kecepatanKurva
+import id.racik.editor.model.nilaiKurva
 
-enum class Panel { KECEPATAN, VOLUME, RASIO, URUTAN, TEKS, SUBTITLE, MUSIK }
+enum class Panel { KECEPATAN, VOLUME, RASIO, URUTAN, TEKS, SUBTITLE, MUSIK, FILTER, TRANSISI, STIKER, OVERLAY, ALAT, KURVA, POTONG, REKAM, EFEK_SUARA, SAMPUL }
 
 /** Keadaan editor: proyek, pilihan klip, posisi putar dan riwayat urung/ulang. */
 class EditorState(awal: Proyek, private val simpan: (Proyek) -> Unit) {
@@ -239,9 +246,186 @@ class EditorState(awal: Proyek, private val simpan: (Proyek) -> Unit) {
 
     fun hapusBaris(id: String) = ubah(proyek.copy(subtitle = proyek.subtitle.filterNot { it.id == id }))
 
-    fun aturGayaSub(g: GayaSub) = ubah(proyek.copy(gayaSub = g))
+    fun aturTemplateSub(i: Int) = ubah(proyek.copy(templateSub = i))
 
     fun aturPosisiSub(y: Float) = ubah(proyek.copy(subY = y.coerceIn(0.1f, 0.92f)))
 
     fun aturMusik(m: MusikProyek?) = ubah(proyek.copy(musik = m))
+
+    // ---------- tahap 3 ----------
+
+    var stikerDipilih by mutableStateOf<String?>(null)
+    var overlayDipilih by mutableStateOf<String?>(null)
+    var suaraDipilih by mutableStateOf<String?>(null)
+
+    /** Hapus semua pilihan lapisan (teks, stiker, overlay, suara). */
+    fun lepasPilihanLapis() {
+        teksDipilih = null; stikerDipilih = null; overlayDipilih = null; suaraDipilih = null
+    }
+
+    /** Klip dalam satu grup kurva kecepatan (atau klip itu sendiri). */
+    fun grupDari(id: String): Set<String> {
+        val k = proyek.klip.firstOrNull { it.id == id } ?: return emptySet()
+        val g = k.grupKurva ?: return setOf(id)
+        return proyek.klip.filter { it.grupKurva == g }.map { it.id }.toSet()
+    }
+
+    /** Ubah tampilan klip; potongan kurva kecepatan ikut berubah semua. */
+    fun ubahTampilan(id: String, f: (Klip) -> Klip) {
+        val ids = grupDari(id)
+        ubah(proyek.copy(klip = proyek.klip.map { if (it.id in ids) f(it) else it }))
+    }
+
+    fun tampilanKeSemua(dari: Klip) {
+        ubah(proyek.copy(klip = proyek.klip.map {
+            it.copy(filter = dari.filter, kuatFilter = dari.kuatFilter, atur = dari.atur)
+        }))
+    }
+
+    /** Transisi di sambungan sebelum klip ini (potongan kurva selain yang pertama tidak punya transisi). */
+    fun aturTransisi(id: String, t: Transisi, ms: Long) {
+        ubahKlip(id) { it.copy(transisi = t, transisiMs = ms) }
+    }
+
+    fun transisiKeSemua(t: Transisi, ms: Long) {
+        var grupSebelum: String? = null
+        ubah(proyek.copy(klip = proyek.klip.mapIndexed { i, k ->
+            val lanjutanGrup = k.grupKurva != null && k.grupKurva == grupSebelum
+            grupSebelum = k.grupKurva
+            if (i == 0 || lanjutanGrup) k.copy(transisi = Transisi.TANPA) else k.copy(transisi = t, transisiMs = ms)
+        }))
+    }
+
+    /** Pecah klip jadi 8 potongan dengan kecepatan mengikuti kurva. */
+    fun pasangKurva(id: String, nama: String, titik: List<Float>) {
+        val asli = gabungGrup(proyek.klip, id) ?: return
+        val (daftar, k) = asli
+        if (k.foto) return
+        val i = daftar.indexOfFirst { it.id == k.id }
+        val n = 8
+        val grup = java.util.UUID.randomUUID().toString()
+        val pj = k.panjangMs
+        val potongan = (0 until n).map { j ->
+            val a = k.mulaiMs + pj * j / n
+            val b = if (j == n - 1) k.akhirMs else k.mulaiMs + pj * (j + 1) / n
+            k.copy(
+                id = if (j == 0) k.id else java.util.UUID.randomUUID().toString(),
+                mulaiMs = a, akhirMs = b,
+                kecepatan = kecepatanKurva(nilaiKurva(titik, (j + 0.5f) / n)),
+                transisi = if (j == 0) k.transisi else Transisi.TANPA,
+                grupKurva = grup, kurva = nama, titikKurva = titik,
+            )
+        }
+        val baru = daftar.toMutableList()
+        baru.removeAt(i)
+        baru.addAll(i, potongan)
+        ubah(proyek.copy(klip = baru))
+        dipilih = potongan[0].id
+    }
+
+    fun hapusKurva(id: String) {
+        val (daftar, k) = gabungGrup(proyek.klip, id) ?: return
+        ubah(proyek.copy(klip = daftar))
+        dipilih = k.id
+    }
+
+    /** Gabungkan potongan kurva yang memuat klip id jadi satu klip (kecepatan 1x). */
+    private fun gabungGrup(daftar: List<Klip>, id: String): Pair<List<Klip>, Klip>? {
+        val k = daftar.firstOrNull { it.id == id } ?: return null
+        val g = k.grupKurva ?: return daftar to k
+        val anggota = daftar.filter { it.grupKurva == g }
+        val satu = anggota.first().copy(
+            mulaiMs = anggota.first().mulaiMs, akhirMs = anggota.last().akhirMs,
+            kecepatan = 1f, grupKurva = null, kurva = null, titikKurva = emptyList(),
+        )
+        val i = daftar.indexOfFirst { it.grupKurva == g }
+        val hasil = daftar.filterNot { it.grupKurva == g }.toMutableList()
+        hasil.add(i, satu)
+        return hasil to satu
+    }
+
+    /** Ganti satu klip dengan klip lain (misalnya hasil balik video). */
+    fun gantiKlip(id: String, baru: Klip) {
+        ubah(proyek.copy(klip = proyek.klip.map { if (it.id == id) baru.copy(id = id) else it }))
+    }
+
+    /** Sisipkan foto beku (bingkai di garis putar) dan pecah klip di titik itu. */
+    fun sisipBeku(foto: Klip) {
+        val (i, lokal) = klipDi(waktuMs) ?: return
+        val k = proyek.klip[i]
+        val daftar = proyek.klip.toMutableList()
+        val beku = foto.copy(
+            filter = k.filter, kuatFilter = k.kuatFilter, atur = k.atur, cermin = k.cermin, potong = k.potong,
+            grupKurva = null, kurva = null, titikKurva = emptyList(), transisi = Transisi.TANPA,
+        )
+        val titik = if (k.foto) lokal else (lokal * k.kecepatan).toLong()
+        val bisaPisah = !k.foto && titik >= Klip.MIN_MS && k.panjangMs - titik >= Klip.MIN_MS
+        if (bisaPisah) {
+            val a = k.copy(akhirMs = k.mulaiMs + titik)
+            val b = k.copy(id = java.util.UUID.randomUUID().toString(), mulaiMs = k.mulaiMs + titik, transisi = Transisi.TANPA)
+            daftar[i] = a
+            daftar.add(i + 1, beku)
+            daftar.add(i + 2, b)
+        } else {
+            daftar.add(if (lokal < k.tampilMs / 2) i else i + 1, beku)
+        }
+        ubah(proyek.copy(klip = daftar))
+        dipilih = beku.id
+    }
+
+    // stiker
+    fun tambahStiker(jenis: JenisStiker, uri: String = ""): LapisStiker {
+        val dur = proyek.durasiMs.coerceAtLeast(1000)
+        val mulai = waktuMs.coerceIn(0, (dur - 500).coerceAtLeast(0))
+        val s = LapisStiker(jenis = jenis, uri = uri, mulaiMs = mulai, akhirMs = (mulai + 3000).coerceAtMost(dur))
+        ubah(proyek.copy(stiker = proyek.stiker + s))
+        lepasPilihanLapis(); stikerDipilih = s.id; dipilih = null
+        return s
+    }
+
+    fun ubahStiker(id: String, f: (LapisStiker) -> LapisStiker) =
+        ubah(proyek.copy(stiker = proyek.stiker.map { if (it.id == id) f(it) else it }))
+
+    fun hapusStiker(id: String) {
+        ubah(proyek.copy(stiker = proyek.stiker.filterNot { it.id == id }))
+        if (stikerDipilih == id) stikerDipilih = null
+    }
+
+    // overlay
+    fun tambahOverlay(k: Klip): LapisOverlay {
+        val dur = proyek.durasiMs.coerceAtLeast(1000)
+        val mulai = waktuMs.coerceIn(0, (dur - 500).coerceAtLeast(0))
+        val panjang = if (k.foto) 3000L else k.durasiAsliMs
+        val o = LapisOverlay(
+            uri = k.uri, foto = k.foto, nama = k.nama, lebarAsli = k.lebar, tinggiAsli = k.tinggi,
+            mulaiMs = mulai, akhirMs = (mulai + panjang).coerceAtMost(dur), durasiAsliMs = if (k.foto) 0 else k.durasiAsliMs,
+        )
+        ubah(proyek.copy(overlay = proyek.overlay + o))
+        lepasPilihanLapis(); overlayDipilih = o.id; dipilih = null
+        return o
+    }
+
+    fun ubahOverlay(id: String, f: (LapisOverlay) -> LapisOverlay) =
+        ubah(proyek.copy(overlay = proyek.overlay.map { if (it.id == id) f(it) else it }))
+
+    fun hapusOverlay(id: String) {
+        ubah(proyek.copy(overlay = proyek.overlay.filterNot { it.id == id }))
+        if (overlayDipilih == id) overlayDipilih = null
+    }
+
+    // suara tambahan
+    fun tambahSuara(s: LapisSuara) {
+        ubah(proyek.copy(suara = proyek.suara + s))
+        lepasPilihanLapis(); suaraDipilih = s.id
+    }
+
+    fun ubahSuara(id: String, f: (LapisSuara) -> LapisSuara) =
+        ubah(proyek.copy(suara = proyek.suara.map { if (it.id == id) f(it) else it }))
+
+    fun hapusSuara(id: String) {
+        ubah(proyek.copy(suara = proyek.suara.filterNot { it.id == id }))
+        if (suaraDipilih == id) suaraDipilih = null
+    }
+
+    fun aturSampul(s: Sampul?) = ubah(proyek.copy(sampul = s))
 }

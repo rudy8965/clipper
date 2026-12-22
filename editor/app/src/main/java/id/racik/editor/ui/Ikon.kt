@@ -48,6 +48,18 @@ object Ikon {
         "musik" to listOf("M9 18V6l11-2v12", "M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z", "M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"),
         "cc" to listOf("M3 6h18v12H3z", "M10.5 10a2 2 0 1 0 0 4", "M16.5 10a2 2 0 1 0 0 4"),
         "search" to listOf("M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "M16 16l4 4"),
+        "filter" to listOf("M9 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10z", "M15 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"),
+        "transisi" to listOf("M3 5h7v14H3z", "M14 5h7v14h-7z", "M8.5 12h7", "M13 9.5l2.5 2.5-2.5 2.5"),
+        "stiker" to listOf("M5 4h14v9l-6 7H5z", "M13 20v-7h6", "M9 10h.01", "M14 10h.01"),
+        "overlay" to listOf("M3 6h13v11H3z", "M10 11h11v9H10z"),
+        "sliders" to listOf("M4 7h10", "M18 7h2", "M16 5v4", "M4 17h4", "M12 17h8", "M10 15v4"),
+        "mic" to listOf("M9 4h6v10H9z", "M5.5 11a6.5 6.5 0 0 0 13 0", "M12 17.5V21"),
+        "sfx" to listOf("M4 12h2", "M8 8v8", "M12 4v16", "M16 7v10", "M20 10v4"),
+        "sampul" to listOf("M5 3h14v18H5z", "M5 15l4-4 3 3 2-2 5 5", "M8 7h8"),
+        "flip" to listOf("M12 3v18", "M9 7L4 17h5z", "M15 7l5 10h-5z"),
+        "crop" to listOf("M6 2v16h16", "M2 6h16v16"),
+        "zoom" to listOf("M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "M16 16l4 4", "M8 11h6", "M11 8v6"),
+        "beku" to listOf("M12 3v18", "M4.5 7.5l15 9", "M19.5 7.5l-15 9", "M10 4.5l2 2 2-2", "M10 19.5l2-2 2 2"),
         "info" to listOf("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 11v6", "M12 7.5h.01"),
     )
     private val ISI = mapOf(

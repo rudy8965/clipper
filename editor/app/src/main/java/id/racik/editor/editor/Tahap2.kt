@@ -70,10 +70,14 @@ import id.racik.editor.media.GambarLapis
 import id.racik.editor.media.Transkrip
 import id.racik.editor.media.TranskripBatal
 import id.racik.editor.model.AnimasiTeks
-import id.racik.editor.model.GayaSub
+import id.racik.editor.model.TEMPLATE_SUB
 import id.racik.editor.model.GayaTeks
 import id.racik.editor.model.LapisTeks
 import id.racik.editor.model.MusikProyek
+import id.racik.editor.model.BentukOverlay
+import id.racik.editor.media.GambarStiker
+import id.racik.editor.media.GambarOverlay
+import id.racik.editor.media.PratinjauOverlay
 import id.racik.editor.model.NAMA_FONT
 import id.racik.editor.model.TEMPLATE_TEKS
 import id.racik.editor.ui.Ik
@@ -100,44 +104,63 @@ fun LapisPratinjau(state: EditorState, modifier: Modifier, onKetukKosong: () -> 
     val p = state.proyek
     val t = state.waktuMs
     val onKosong by rememberUpdatedState(onKetukKosong)
+    var detak by remember { mutableIntStateOf(0) }
+    val handler = remember { Handler(Looper.getMainLooper()) }
+    val overlayPrev = remember { PratinjauOverlay(ctx.applicationContext) { handler.post { detak++ } } }
+    DisposableEffect(Unit) { onDispose { overlayPrev.lepas() } }
+
+    /** Lapisan di titik pos: stiker, teks, lalu overlay (yang paling atas dulu). */
+    fun kenaDi(x: Float, y: Float, w: Int, h: Int): Pair<Char, String>? {
+        val pr = state.proyek; val wt = state.waktuMs
+        GambarLapis.stikerAktif(pr, wt).lastOrNull { GambarStiker.kotak(ctx, w, h, it).contains(x, y) }?.let { return 's' to it.id }
+        GambarLapis.tekstAktif(pr, wt).lastOrNull { GambarLapis.kotakTeks(ctx, w, h, it).contains(x, y) }?.let { return 't' to it.id }
+        GambarLapis.overlayAktif(pr, wt).lastOrNull { it.bentuk != BentukOverlay.PENUH && GambarOverlay.kotak(w, h, it).contains(x, y) }?.let { return 'o' to it.id }
+        return null
+    }
+
+    fun pilih(k: Pair<Char, String>) {
+        state.lepasPilihanLapis()
+        state.dipilih = null
+        when (k.first) {
+            's' -> { state.stikerDipilih = k.second; state.panel = Panel.STIKER }
+            't' -> { state.teksDipilih = k.second; state.panel = Panel.TEKS }
+            else -> { state.overlayDipilih = k.second; state.panel = Panel.OVERLAY }
+        }
+    }
+
     Canvas(
         modifier
             .pointerInput(Unit) {
                 detectTapGestures { pos ->
-                    val w = size.width; val h = size.height
-                    val kena = GambarLapis.tekstAktif(state.proyek, state.waktuMs).lastOrNull {
-                        GambarLapis.kotakTeks(ctx, w, h, it).contains(pos.x, pos.y)
-                    }
-                    if (kena != null) {
-                        state.teksDipilih = kena.id
-                        state.dipilih = null
-                        state.panel = Panel.TEKS
-                    } else onKosong()
+                    val kena = kenaDi(pos.x, pos.y, size.width, size.height)
+                    if (kena != null) pilih(kena) else onKosong()
                 }
             }
             .pointerInput(Unit) {
-                var geser: String? = null
+                var geser: Pair<Char, String>? = null
                 var geserSub = false
                 detectDragGestures(
                     onDragStart = { pos ->
-                        val w = size.width; val h = size.height
-                        val kena = GambarLapis.tekstAktif(state.proyek, state.waktuMs).lastOrNull {
-                            GambarLapis.kotakTeks(ctx, w, h, it).contains(pos.x, pos.y)
-                        }
-                        geser = kena?.id
-                        geserSub = kena == null && GambarLapis.subAktif(state.proyek, state.waktuMs) != null &&
+                        val h = size.height
+                        geser = kenaDi(pos.x, pos.y, size.width, h)
+                        geserSub = geser == null && GambarLapis.subAktif(state.proyek, state.waktuMs) != null &&
                             abs(pos.y / h - state.proyek.subY) < 0.07f
-                        if (geser != null) state.teksDipilih = geser
+                        geser?.let { pilih(it) }
                         if (geser != null || geserSub) state.mulaiSesi()
                     },
                     onDragEnd = { if (geser != null || geserSub) state.akhiriSesi(); geser = null; geserSub = false },
                     onDragCancel = { if (geser != null || geserSub) state.akhiriSesi(); geser = null; geserSub = false },
                 ) { ch, d ->
                     val w = size.width.toFloat(); val h = size.height.toFloat()
-                    val id = geser
-                    if (id != null) {
+                    val g = geser
+                    val dx = d.x / w; val dy = d.y / h
+                    if (g != null) {
                         ch.consume()
-                        state.ubahTeks(id) { it.copy(x = (it.x + d.x / w).coerceIn(0.05f, 0.95f), y = (it.y + d.y / h).coerceIn(0.04f, 0.96f)) }
+                        when (g.first) {
+                            't' -> state.ubahTeks(g.second) { it.copy(x = (it.x + dx).coerceIn(0.05f, 0.95f), y = (it.y + dy).coerceIn(0.04f, 0.96f)) }
+                            's' -> state.ubahStiker(g.second) { it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f)) }
+                            else -> state.ubahOverlay(g.second) { it.copy(x = (it.x + dx).coerceIn(0f, 1f), y = (it.y + dy).coerceIn(0f, 1f)) }
+                        }
                     } else if (geserSub) {
                         ch.consume()
                         state.aturPosisiSub(state.proyek.subY + d.y / h)
@@ -145,25 +168,34 @@ fun LapisPratinjau(state: EditorState, modifier: Modifier, onKetukKosong: () -> 
                 }
             }
     ) {
+        detak
         drawIntoCanvas { c ->
-            GambarLapis.gambar(ctx, c.nativeCanvas, size.width.toInt(), size.height.toInt(), p, t)
+            val w = size.width.toInt(); val h = size.height.toInt()
+            GambarLapis.gambar(ctx, c.nativeCanvas, w, h, p, t, null, { o -> overlayPrev.bingkai(o, t) to 0 })
+            val garis = android.graphics.Paint().apply {
+                style = android.graphics.Paint.Style.STROKE
+                strokeWidth = 2.5f
+                color = android.graphics.Color.WHITE
+                pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 8f), 0f)
+            }
             val pilih = state.lapisDipilih
             if (pilih != null && state.panel == Panel.TEKS && t >= pilih.mulaiMs && t < pilih.akhirMs) {
-                val r = GambarLapis.kotakTeks(ctx, size.width.toInt(), size.height.toInt(), pilih)
-                val cat = android.graphics.Paint().apply {
-                    style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = 2.5f
-                    color = android.graphics.Color.WHITE
-                    pathEffect = android.graphics.DashPathEffect(floatArrayOf(12f, 8f), 0f)
-                }
-                c.nativeCanvas.drawRoundRect(r, 8f, 8f, cat)
+                c.nativeCanvas.drawRoundRect(GambarLapis.kotakTeks(ctx, w, h, pilih), 8f, 8f, garis)
+            }
+            val st = p.stiker.firstOrNull { it.id == state.stikerDipilih }
+            if (st != null && state.panel == Panel.STIKER && t >= st.mulaiMs && t < st.akhirMs) {
+                c.nativeCanvas.drawRoundRect(GambarStiker.kotak(ctx, w, h, st), 8f, 8f, garis)
+            }
+            val ov = p.overlay.firstOrNull { it.id == state.overlayDipilih }
+            if (ov != null && state.panel == Panel.OVERLAY && t >= ov.mulaiMs && t < ov.akhirMs) {
+                c.nativeCanvas.drawRect(GambarOverlay.kotak(w, h, ov), garis)
             }
         }
     }
 }
 
 @Composable
-private fun Tab(labels: List<String>, aktif: Int, onPilih: (Int) -> Unit) {
+internal fun Tab(labels: List<String>, aktif: Int, onPilih: (Int) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         labels.forEachIndexed { i, l ->
             Box(
@@ -325,7 +357,7 @@ private sealed interface Proses {
 }
 
 @Composable
-private fun ContohSub(gaya: GayaSub, dipilih: Boolean, onClick: () -> Unit) {
+private fun ContohSub(indeks: Int, dipilih: Boolean, onClick: () -> Unit) {
     val ctx = LocalContext.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(108.dp)) {
         Box(
@@ -338,13 +370,25 @@ private fun ContohSub(gaya: GayaSub, dipilih: Boolean, onClick: () -> Unit) {
                     val s = size.width / 300f
                     c.nativeCanvas.save()
                     c.nativeCanvas.scale(s, s)
-                    GambarLapis.gambarContohSub(ctx, c.nativeCanvas, 300, (size.height / s).toInt(), gaya, "halo semua")
+                    GambarLapis.gambarContohSub(ctx, c.nativeCanvas, 300, (size.height / s).toInt(), indeks, "kamu coba ini")
                     c.nativeCanvas.restore()
                 }
             }
         }
         Spacer(Modifier.height(4.dp))
-        T(gaya.label, 10, FontWeight.SemiBold, Warna.Teks2)
+        T(TEMPLATE_SUB[indeks].nama, 10, FontWeight.SemiBold, if (dipilih) Warna.Teks else Warna.Teks2)
+    }
+}
+
+/** 16 template subtitle, digeser ke samping, dua baris. */
+@Composable
+private fun DaftarTemplateSub(dipilih: Int, onPilih: (Int) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (kol in 0 until (TEMPLATE_SUB.size + 1) / 2) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (i in listOf(kol * 2, kol * 2 + 1)) if (i < TEMPLATE_SUB.size) ContohSub(i, dipilih == i) { onPilih(i) }
+            }
+        }
     }
 }
 
@@ -410,11 +454,9 @@ fun PanelSubtitle(state: EditorState, onTutup: () -> Unit, onLompat: (Long) -> U
                 ChipKecil("Otomatis", bahasa == "auto") { bahasa = "auto" }
             }
             Spacer(Modifier.height(10.dp))
-            T("Gaya subtitle", 13, FontWeight.Bold)
+            T("Template subtitle", 13, FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GayaSub.entries.forEach { g -> ContohSub(g, p.gayaSub == g) { state.aturGayaSub(g) } }
-            }
+            DaftarTemplateSub(p.templateSub) { state.aturTemplateSub(it) }
             Spacer(Modifier.height(12.dp))
             if (!Transkrip.modelAda(ctx)) {
                 T("Pertama kali: model suara sekitar 57 MB diunduh sekali.", 11, FontWeight.Medium, Warna.Teks3, baris = 2)
@@ -423,12 +465,10 @@ fun PanelSubtitle(state: EditorState, onTutup: () -> Unit, onLompat: (Long) -> U
             TombolUtama("Buat subtitle", Modifier.fillMaxWidth(), tinggi = 48.dp, aktif = p.klip.any { !it.foto }) { mulai() }
             return@KerangkaPanel
         }
-        Tab(listOf("Baris", "Gaya"), tab) { tab = it }
+        Tab(listOf("Baris", "Template"), tab) { tab = it }
         Spacer(Modifier.height(8.dp))
         if (tab == 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GayaSub.entries.forEach { g -> ContohSub(g, p.gayaSub == g) { state.aturGayaSub(g) } }
-            }
+            DaftarTemplateSub(p.templateSub) { state.aturTemplateSub(it) }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 T("Posisi", 12, FontWeight.SemiBold, Warna.Teks2)
@@ -622,7 +662,7 @@ fun PanelMusik(state: EditorState, onTutup: () -> Unit) {
 }
 
 @Composable
-private fun Saklar(label: String, nyala: Boolean, onUbah: (Boolean) -> Unit) {
+internal fun Saklar(label: String, nyala: Boolean, onUbah: (Boolean) -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(12.dp)).background(Warna.P2).padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
