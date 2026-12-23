@@ -4,6 +4,10 @@ on:
     branches: [claude/vo-uji-suara]
     paths: ["vo-uji/*.py", "vo-uji/kalimat.txt", ".github/workflows/vo-uji-suara.yml"]
   workflow_dispatch:
+    inputs:
+      mesin:
+        description: 'Daftar mesin, JSON'
+        default: '["edge","chatterbox","omnivoice"]'
 permissions:
   contents: write
 concurrency:
@@ -16,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mesin: [edge, chatterbox, omnivoice]
+        mesin: ${{ fromJson(github.event.inputs.mesin || '["edge","chatterbox","omnivoice"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

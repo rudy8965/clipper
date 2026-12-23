@@ -12,7 +12,7 @@ param = inspect.signature(model.generate).parameters
 print("parameter generate:", list(param), flush=True)
 ekstra = {}
 if "instruct" in param:
-    ekstra["instruct"] = "female, young adult, warm storytelling narrator"
+    ekstra["instruct"] = "female, moderate pitch"
 wavs, lap = [], {"mesin": "omnivoice", "ekstra": ekstra, "detik_muat_model": muat, "kalimat": []}
 for i, k in enumerate(KAL):
     torch.manual_seed(11 + i)
