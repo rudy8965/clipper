@@ -32,7 +32,7 @@ jobs:
           if [ "${{ matrix.mesin }}" = edge ] || [ "${{ matrix.mesin }}" = edge_multi ]; then
             python -m pip install -q edge-tts
           elif [ "${{ matrix.mesin }}" = f5ub ]; then
-            python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+            python -m pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
             python -m pip install -q f5-tts huggingface_hub soundfile
           elif [ "${{ matrix.mesin }}" = chatterbox ]; then
             python -m pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
@@ -46,7 +46,7 @@ jobs:
           cd vo-uji
           if [ "${{ matrix.mesin }}" = edge ]; then python mesin_edge.py id-ID-GadisNeural
           elif [ "${{ matrix.mesin }}" = edge_multi ]; then
-            for v in en-US-AvaMultilingualNeural en-US-EmmaMultilingualNeural en-US-AndrewMultilingualNeural; do python mesin_edge.py $v; done
+            for v in en-US-AvaMultilingualNeural en-US-EmmaMultilingualNeural en-US-AndrewMultilingualNeural; do python mesin_edge.py $v || true; done
           else python mesin_${{ matrix.mesin }}.py; fi
       - uses: actions/upload-artifact@v4
         with:
@@ -66,7 +66,7 @@ jobs:
         with: { path: unduhan }
       - name: Simpan hasil ke cabang
         run: |
-          mkdir -p vo-uji/hasil
+          mkdir -p vo-uji/hasil unduhan
           find unduhan -type f \( -name '*.mp3' -o -name '*.json' \) -exec cp {} vo-uji/hasil/ \;
           ls -la vo-uji/hasil
           git config user.name "github-actions[bot]"

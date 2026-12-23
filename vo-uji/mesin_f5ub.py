@@ -50,3 +50,4 @@ for ref in refs:
         lap["kalimat"].append({"teks": k, "detik_buat": round(time.time() - t1, 1)})
         print(nama, lap["kalimat"][-1], flush=True)
     if wavs: gabung("f5ub_" + nama, wavs, lap)
+assert glob.glob(OUT + "/f5ub_*.mp3"), "tidak ada suara yang jadi"
