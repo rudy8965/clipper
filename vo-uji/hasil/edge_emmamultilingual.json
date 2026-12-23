@@ -1,0 +1,18 @@
+{
+  "mesin": "edge-tts",
+  "suara": "en-US-EmmaMultilingualNeural",
+  "kalimat": [
+    {
+      "teks": "Pagi itu, Arga menemukan remot TV... di dalam kulkas.",
+      "detik_buat": 0.5
+    },
+    {
+      "teks": "Bunda cuma tersenyum, lalu pura-pura sibuk menggoreng tempe.",
+      "detik_buat": 0.4
+    },
+    {
+      "teks": "Siapa yang menaruhnya di sana? Arga mulai curiga sama Abah.",
+      "detik_buat": 0.6
+    }
+  ]
+}
