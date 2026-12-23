@@ -1,0 +1,67 @@
+name: Uji mesin suara VO
+on:
+  push:
+    branches: [claude/vo-uji-suara]
+    paths: ["vo-uji/*.py", "vo-uji/kalimat.txt", ".github/workflows/vo-uji-suara.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: vo-uji-suara
+  cancel-in-progress: false
+jobs:
+  suara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        mesin: [edge, chatterbox, omnivoice]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Pasang ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Pasang paket
+        run: |
+          if [ "${{ matrix.mesin }}" = edge ]; then
+            python -m pip install -q edge-tts
+          elif [ "${{ matrix.mesin }}" = chatterbox ]; then
+            python -m pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+            python -m pip install -q chatterbox-tts safetensors huggingface_hub
+          else
+            python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+            python -m pip install -q omnivoice soundfile
+          fi
+      - name: Buat contoh suara
+        run: |
+          cd vo-uji
+          if [ "${{ matrix.mesin }}" = edge ]; then python mesin_edge.py id-ID-GadisNeural
+          else python mesin_${{ matrix.mesin }}.py; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contoh-${{ matrix.mesin }}
+          path: |
+            vo-uji/keluar/*.mp3
+            vo-uji/keluar/*.json
+          retention-days: 3
+  simpan:
+    needs: suara
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: unduhan }
+      - name: Simpan hasil ke cabang
+        run: |
+          mkdir -p vo-uji/hasil
+          find unduhan -type f \( -name '*.mp3' -o -name '*.json' \) -exec cp {} vo-uji/hasil/ \;
+          ls -la vo-uji/hasil
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vo-uji/hasil
+          git commit -m "Hasil uji mesin suara [skip ci]" || exit 0
+          git pull --rebase -q origin claude/vo-uji-suara
+          git push origin HEAD:claude/vo-uji-suara
