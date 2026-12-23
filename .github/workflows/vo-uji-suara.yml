@@ -29,8 +29,11 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
       - name: Pasang paket
         run: |
-          if [ "${{ matrix.mesin }}" = edge ]; then
+          if [ "${{ matrix.mesin }}" = edge ] || [ "${{ matrix.mesin }}" = edge_multi ]; then
             python -m pip install -q edge-tts
+          elif [ "${{ matrix.mesin }}" = f5ub ]; then
+            python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+            python -m pip install -q f5-tts huggingface_hub soundfile
           elif [ "${{ matrix.mesin }}" = chatterbox ]; then
             python -m pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
             python -m pip install -q chatterbox-tts safetensors huggingface_hub
@@ -42,12 +45,15 @@ jobs:
         run: |
           cd vo-uji
           if [ "${{ matrix.mesin }}" = edge ]; then python mesin_edge.py id-ID-GadisNeural
+          elif [ "${{ matrix.mesin }}" = edge_multi ]; then
+            for v in en-US-AvaMultilingualNeural en-US-EmmaMultilingualNeural en-US-AndrewMultilingualNeural; do python mesin_edge.py $v; done
           else python mesin_${{ matrix.mesin }}.py; fi
       - uses: actions/upload-artifact@v4
         with:
           name: contoh-${{ matrix.mesin }}
           path: |
             vo-uji/keluar/*.mp3
+            !vo-uji/keluar/tmp_*
             vo-uji/keluar/*.json
           retention-days: 3
   simpan:
