@@ -1,0 +1,22 @@
+{
+  "mesin": "chatterbox-indonesia",
+  "ekspresi": 0.5,
+  "detik_muat_model": 28.6,
+  "kalimat": [
+    {
+      "teks": "Pagi itu, Arga menemukan remot TV... di dalam kulkas.",
+      "detik_buat": 45.8,
+      "detik_suara": 3.8
+    },
+    {
+      "teks": "Bunda cuma tersenyum, lalu pura-pura sibuk menggoreng tempe.",
+      "detik_buat": 37.9,
+      "detik_suara": 4.1
+    },
+    {
+      "teks": "Siapa yang menaruhnya di sana? Arga mulai curiga sama Abah.",
+      "detik_buat": 37.3,
+      "detik_suara": 4.1
+    }
+  ]
+}
