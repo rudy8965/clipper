@@ -1,5 +1,8 @@
 name: Nilai contoh suara VO
 on:
+  push:
+    branches: [claude/vo-uji-suara]
+    paths: ["vo-uji/nilai.py", ".github/workflows/vo-uji-nilai.yml"]
   workflow_dispatch:
 permissions:
   contents: write
