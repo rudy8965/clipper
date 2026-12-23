@@ -33,6 +33,9 @@ for model in ("F5TTS_Base", "F5TTS_v1_Base"):
     if tts: break
 assert tts, "model tidak bisa dimuat"
 refs = sorted(glob.glob(d + "/f5_tts/**/*.wav", recursive=True))
+PILIH = os.environ.get("SUARA", "")
+if PILIH: refs = [r for r in refs if os.path.basename(r).startswith(PILIH)]
+NFE = int(os.environ.get("NFE", "16"))
 print("referensi:", refs, flush=True)
 for ref in refs:
     nama = os.path.splitext(os.path.basename(ref))[0]
@@ -41,9 +44,10 @@ for ref in refs:
     wavs, lap = [], {"mesin": "f5-tts ub-sr-01", "suara": nama, "detik_muat_model": muat, "kalimat": []}
     for i, k in enumerate(KAL):
         t1 = time.time()
+        print("mulai", nama, i, flush=True)
         f = os.path.join(OUT, f"f5_{nama}_{i}.wav")
         try:
-            tts.infer(ref_file=ref, ref_text=ref_teks, gen_text=k.replace("...", ","), file_wave=f, nfe_step=32, seed=7 + i)
+            tts.infer(ref_file=ref, ref_text=ref_teks, gen_text=k.replace("...", ","), file_wave=f, nfe_step=NFE, seed=7 + i)
         except Exception:
             traceback.print_exc(); continue
         wavs.append(f)

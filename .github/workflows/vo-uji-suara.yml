@@ -16,7 +16,7 @@ concurrency:
 jobs:
   suara:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -31,7 +31,7 @@ jobs:
         run: |
           if [ "${{ matrix.mesin }}" = edge ] || [ "${{ matrix.mesin }}" = edge_multi ]; then
             python -m pip install -q edge-tts
-          elif [ "${{ matrix.mesin }}" = f5ub ]; then
+          elif [[ "${{ matrix.mesin }}" == f5ub* ]]; then
             python -m pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
             python -m pip install -q f5-tts huggingface_hub soundfile
           elif [ "${{ matrix.mesin }}" = chatterbox ]; then
@@ -47,6 +47,8 @@ jobs:
           if [ "${{ matrix.mesin }}" = edge ]; then python mesin_edge.py id-ID-GadisNeural
           elif [ "${{ matrix.mesin }}" = edge_multi ]; then
             for v in en-US-AvaMultilingualNeural en-US-EmmaMultilingualNeural en-US-AndrewMultilingualNeural; do python mesin_edge.py $v || true; done
+          elif [[ "${{ matrix.mesin }}" == f5ub_* ]]; then
+            M="${{ matrix.mesin }}"; SUARA="${M#f5ub_}" python mesin_f5ub.py
           else python mesin_${{ matrix.mesin }}.py; fi
       - uses: actions/upload-artifact@v4
         with:
