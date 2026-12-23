@@ -1,0 +1,19 @@
+{
+  "mesin": "f5-tts ub-sr-01",
+  "suara": "char_01_female",
+  "detik_muat_model": 1.9,
+  "kalimat": [
+    {
+      "teks": "Pagi itu, Arga menemukan remot TV... di dalam kulkas.",
+      "detik_buat": 130.1
+    },
+    {
+      "teks": "Bunda cuma tersenyum, lalu pura-pura sibuk menggoreng tempe.",
+      "detik_buat": 137.0
+    },
+    {
+      "teks": "Siapa yang menaruhnya di sana? Arga mulai curiga sama Abah.",
+      "detik_buat": 137.1
+    }
+  ]
+}
