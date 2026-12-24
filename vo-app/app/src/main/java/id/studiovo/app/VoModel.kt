@@ -435,9 +435,11 @@ class VoModel(app: Application) : AndroidViewModel(app) {
                 put(MediaStore.Downloads.DISPLAY_NAME, nama)
                 put(MediaStore.Downloads.MIME_TYPE, "audio/mpeg")
                 put(MediaStore.Downloads.RELATIVE_PATH, relatif)
+                put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, nilai) ?: return@withContext null
             ctx.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
+            ctx.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
             "$relatif/$nama"
         } catch (e: Exception) { null }
     }

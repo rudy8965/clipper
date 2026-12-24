@@ -74,8 +74,8 @@ jobs:
         if: always()
         run: |
           rm -f laporan/logcat.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cd laporan
           git init -q -b hasil && git add -A && git commit -q -m "Laporan uji Studio VO ${GITHUB_SHA::7} [skip ci]"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" hasil:claude/aplikasi-vo-hasil-uji

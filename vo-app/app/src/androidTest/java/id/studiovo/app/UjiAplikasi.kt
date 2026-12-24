@@ -152,10 +152,12 @@ class UjiAplikasi {
 
         // berkas benar-benar ada di MediaStore
         val nama = vm.tersimpanDi!!.substringAfterLast('/')
-        ctx.contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Downloads.DISPLAY_NAME, MediaStore.Downloads.SIZE),
-            "${MediaStore.Downloads.DISPLAY_NAME} = ?", arrayOf(nama), null).use { c ->
+        ctx.contentResolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Downloads._ID),
+            "${MediaStore.Downloads.DISPLAY_NAME} = ?", arrayOf(nama), "${MediaStore.Downloads._ID} DESC").use { c ->
             assertNotNull(c); assertTrue("ada di Download/VO", c!!.moveToFirst())
-            assertTrue("ukuran berkas", c.getLong(1) > 10_000)
+            val uri = android.content.ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, c.getLong(0))
+            val ukuran = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().size }
+            assertEquals("ukuran berkas sama dengan hasil", hasil!!.length().toInt(), ukuran)
         }
 
         // buat ulang satu kalimat memakai suara lagi (versi baru), kalimat lain tidak dibuat ulang
@@ -200,7 +202,8 @@ class UjiAplikasi {
         Thread.sleep(1200)
         layar("2-proses")
         compose.waitUntil(90_000) { compose.onAllNodesWithText("Naskah").fetchSemanticsNodes().size >= 2 }
-        compose.waitUntil(30_000) { compose.onAllNodesWithText("Jadi 0:01").fetchSemanticsNodes().size >= 6 }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("6 kalimat", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("Jadi 0:01").fetchSemanticsNodes().size >= 2 }
         layar("3-naskah")
         compose.onNodeWithText("Tokoh").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Tokoh & Suara").fetchSemanticsNodes().isNotEmpty() }
