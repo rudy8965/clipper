@@ -1,0 +1,67 @@
+name: APK Studio VO
+
+on:
+  push:
+    branches: [claude/aplikasi-vo]
+    paths: ["vo-app/**", ".github/workflows/studio-vo-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studio-vo-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # kunci tanda tangan uji yang sama di setiap rakitan, supaya versi baru bisa dipasang di atas versi lama
+      - name: Kunci uji
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: studiovo-kunci-uji-v1
+
+      - name: Uji pengenal dialog dan penggabung MP3
+        run: gradle -p vo-app testDebugUnitTest --stacktrace
+
+      - name: Rakit APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle -p vo-app assembleRelease --stacktrace
+
+      - name: Beri nama
+        run: |
+          mkdir -p keluar
+          cp vo-app/app/build/outputs/apk/release/*.apk keluar/studio-vo.apk
+          ls -la keluar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-vo-apk
+          path: keluar/studio-vo.apk
+          retention-days: 30
+
+      # rilis uji: APK bisa diunduh langsung dari HP
+      - name: Terbitkan APK uji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete studio-vo-uji -y --cleanup-tag || true
+          gh release create studio-vo-uji keluar/studio-vo.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Studio VO uji 0.1.${{ github.run_number }}" \
+            --notes "Aplikasi VO ElevenLabs dari branch ${GITHUB_REF_NAME}. Pasang manual (izinkan instal dari sumber tidak dikenal)."
