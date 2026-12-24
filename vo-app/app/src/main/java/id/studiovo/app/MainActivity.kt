@@ -160,16 +160,14 @@ fun Kuota(vm: VoModel) {
     val k = vm.kuota ?: return
     val sisa = (k.batas - k.terpakai).coerceAtLeast(0)
     KotakKartu(Modifier.padding(horizontal = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Kuota ElevenLabs bulan ini", color = Teks2, fontSize = 12.sp)
-                Text("%,d dari %,d karakter tersisa".format(sisa, k.batas).replace(',', '.'), color = Teks1, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            }
-            LinearProgressIndicator(
-                progress = { if (k.batas > 0) sisa.toFloat() / k.batas else 0f },
-                modifier = Modifier.width(110.dp).height(8.dp).clip(RoundedCornerShape(4.dp)), color = Oranye, trackColor = Kartu2,
-            )
-        }
+        Text("Kuota ElevenLabs bulan ini", color = Teks2, fontSize = 12.sp)
+        Text("%,d dari %,d karakter tersisa".format(sisa, k.batas).replace(',', '.'), color = Teks1, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Spacer(Modifier.height(6.dp))
+        LinearProgressIndicator(
+            progress = { if (k.batas > 0) sisa.toFloat() / k.batas else 0f },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)), color = Oranye, trackColor = Kartu2,
+            drawStopIndicator = {},
+        )
     }
 }
 
@@ -344,7 +342,7 @@ fun LayarProses(vm: VoModel) {
         KotakKartu(Modifier.padding(16.dp)) {
             Text(if (total > 0) "$jadi dari $total kalimat" else "Menyiapkan…", color = Teks1, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
-            LinearProgressIndicator(progress = { if (total > 0) jadi.toFloat() / total else 0f }, modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)), color = Oranye, trackColor = Kartu2)
+            LinearProgressIndicator(progress = { if (total > 0) jadi.toFloat() / total else 0f }, modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)), color = Oranye, trackColor = Kartu2, drawStopIndicator = {})
         }
         val nama = listOf("Pecah per kalimat", "Kenali tokoh", "Tambah ekspresi", "Buat suara", "Gabung & simpan")
         nama.forEachIndexed { i, n ->
@@ -472,7 +470,7 @@ fun LayarHasil(vm: VoModel) {
             } else {
                 val main = vm.diputar == hasil.absolutePath
                 val dur = (vm.hasilDurasi * 1000).toInt().coerceAtLeast(1)
-                LinearProgressIndicator(progress = { if (main) posisi.toFloat() / dur else 0f }, modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)), color = Oranye, trackColor = Kartu2)
+                LinearProgressIndicator(progress = { if (main) posisi.toFloat() / dur else 0f }, modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)), color = Oranye, trackColor = Kartu2, drawStopIndicator = {})
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     Text(menitDetik(if (main) posisi / 1000.0 else 0.0), color = Oranye, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     Text(menitDetik(vm.hasilDurasi), color = Teks2, fontSize = 13.sp)
@@ -487,9 +485,9 @@ fun LayarHasil(vm: VoModel) {
             }
         }
         Text("Jeda antarkalimat", color = Teks1, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 20.dp))
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(0.2f to "Rapat 0,2 dtk", 0.4f to "Normal 0,4 dtk", 0.7f to "Lega 0,7 dtk").forEach { (j, nama) ->
-                FilterChip(selected = vm.jeda == j, onClick = { vm.jeda = j; vm.simpanPengaturan() }, label = { Text(nama) },
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0.2f to "Rapat 0,2", 0.4f to "Normal 0,4", 0.7f to "Lega 0,7").forEach { (j, nama) ->
+                FilterChip(selected = vm.jeda == j, onClick = { vm.jeda = j; vm.simpanPengaturan() }, label = { Text("$nama dtk", maxLines = 1) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Oranye, selectedLabelColor = Color(0xFF19100A), containerColor = Kartu2, labelColor = Teks1))
             }
         }
