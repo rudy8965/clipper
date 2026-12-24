@@ -1,0 +1,6 @@
+LULUS kunciSalahDitolak: Kunci API ditolak ElevenLabs. Cek lagi di layar Atur.
+suara dimuat: [Indah, Ardi, Rani, Angkasa]; kuota Kuota(terpakai=2760, batas=10000)
+kalimat: Narator: Pagi itu, Arga menemukan remot TV di dalam kulkas. [JADI] | Arga: Bundaaa! [JADI] | Arga: Kenapa remotnya dingin? [JADI] | Narator: Bunda tertawa. [JADI] | Bunda: [laughs] Tanya Abah saja, Nak. [JADI] | Abah: [whispers] Jangan bilang siapa-siapa, ya. [JADI]
+hasil 8.228571428571428 detik, tersimpan di Download/VO/pagi-itu-arga-menemukan.mp3
+LULUS alurLengkap
+LULUS layarLengkap

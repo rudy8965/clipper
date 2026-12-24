@@ -1,0 +1,80 @@
+12-24 02:35:37.662  1744  2040 W SnapshotHandler: java.io.FileNotFoundException: /data/user/0/com.google.android.googlequicksearchbox/files/phenotype/shared/com.google.android.libraries.consentverifier#com.google.android.googlequicksearchbox.pb: open failed: ENOENT (No such file or directory)
+12-24 02:35:37.662  1744  2040 W SnapshotHandler: Caused by: android.system.ErrnoException: open failed: ENOENT (No such file or directory)
+12-24 02:35:37.821  2763  2763 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 02:35:37.826  2763  2763 I AndroidRuntime: Using default boot image
+12-24 02:35:37.826  2763  2763 I AndroidRuntime: Leaving lock profiling enabled
+12-24 02:35:37.931  2763  2763 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 02:35:37.995  1053  1329 W AsyncOperation: OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-24 02:35:38.530  1290  2576 W ConfigFileUtils: Failed to read asset ChimeraModuleSetList.pb: java.io.FileNotFoundException: ChimeraModuleSetList.pb
+12-24 02:35:38.710   764   858 E KeyguardUpdateMonitorLog: java.lang.Exception: Called by
+12-24 02:35:38.717  1717  2643 E AwarenessRouterSyncMgr: Exception while syncing fences
+12-24 02:35:38.717  1717  2643 E AwarenessRouterSyncMgr: java.util.concurrent.ExecutionException: java.lang.IllegalStateException: Account associated with identity was null
+12-24 02:35:38.717  1717  2643 E AwarenessRouterSyncMgr: Caused by: java.lang.IllegalStateException: Account associated with identity was null
+12-24 02:35:38.772  1053  2053 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-24 02:35:39.433   988   988 W Telephony: registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+12-24 02:35:39.484   988   988 W Telephony: registerImsRegistrationCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+12-24 02:35:39.920  1566  2313 W AiAiAutofill: java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-24 02:35:40.054  1608  2311 W ModernMediaScanner: Failed to visit /system/media: java.nio.file.NoSuchFileException: /system/media
+12-24 02:35:40.140  1608  2311 W ModernMediaScanner: Failed to visit /oem/media: java.nio.file.NoSuchFileException: /oem/media
+12-24 02:35:40.144   988   988 W Telephony: registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+12-24 02:35:40.316  1566  2313 W AiAiAutofill: java.lang.SecurityException: caller is not user's Augmented Autofill Service
+12-24 02:35:40.750   988   988 W Telephony: registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+12-24 02:35:40.754   282   320 I netd    : networkAddInterface(101, eth0) -> ServiceSpecificException(64, "Machine is not on the network") <0.03ms>
+12-24 02:35:40.754   481   709 W ConnectivityService: Exception adding interface: android.os.ServiceSpecificException: Machine is not on the network (code 64)
+12-24 02:35:40.754   282   320 I netd    : networkAddRouteParcel(101, RouteInfoParcel{destination: 10.0.2.0/24, ifName: eth0, nextHop: , mtu: 0}) -> ServiceSpecificException(64, "Machine is not on the network") <0.01ms>
+12-24 02:35:40.755   481   709 E ConnectivityService: Exception in networkAddRouteParcel for non-gateway: android.os.ServiceSpecificException: Machine is not on the network (code 64)
+12-24 02:35:40.755   282   320 I netd    : networkAddRouteParcel(101, RouteInfoParcel{destination: 0.0.0.0/0, ifName: eth0, nextHop: 10.0.2.2, mtu: 1500}) -> ServiceSpecificException(64, "Machine is not on the network") <0.01ms>
+12-24 02:35:40.755   481   709 E ConnectivityService: Exception in networkAddRouteParcel for gateway: android.os.ServiceSpecificException: Machine is not on the network (code 64)
+12-24 02:35:41.007  1763  2624 W ProviderInstaller: Failed to report request stats: java.lang.NoSuchMethodException: com.google.android.gms.common.security.ProviderInstallerImpl.reportRequestStats2 [class android.content.Context, long, long]
+12-24 02:35:41.203   961  1342 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+12-24 02:35:41.373  1290  2865 W ConfigFileUtils: Failed to read asset ChimeraModuleSetList.pb: java.io.FileNotFoundException: ChimeraModuleSetList.pb
+12-24 02:35:41.479  1053  1549 E dlpn    : RuntimeException while executing runnable dlqc{qze@a1183e7} with executor MoreExecutors.directExecutor()
+12-24 02:35:41.479  1053  1549 E dlpn    : java.lang.NullPointerException: Attempt to get length of null array
+12-24 02:35:41.716   988   988 W Telephony: registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+12-24 02:35:41.768   988   988 W Telephony: registerImsRegistrationCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+12-24 02:35:41.780   923   958 E SystemServiceRegistry: android.os.ServiceManager$ServiceNotFoundException: No service published for: ethernet
+12-24 02:35:41.838   988   988 W Telephony: registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+12-24 02:35:41.953   988   988 W Telephony: registerMmTelCapabilityCallback: registration failed, no ImsService available. Exception: ImsService is not available for the subscription specified. (code: 1)
+12-24 02:35:41.955  2513  3128 E PhenotypeFlagCommitter: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-24 02:35:42.076  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@db5682b
+12-24 02:35:42.080  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@dc56246
+12-24 02:35:42.080  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@33b8134
+12-24 02:35:42.081  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@de55cd2
+12-24 02:35:42.087  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@1a97ca0
+12-24 02:35:42.088  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@498741e
+12-24 02:35:42.088  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@339c2cc
+12-24 02:35:42.089  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@2d3b42a
+12-24 02:35:42.091  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@da63fb8
+12-24 02:35:42.092  3065  3211 W RcsClientLib: java.lang.IllegalArgumentException: Service not registered: bwbs@1d0e8f6
+12-24 02:35:42.283  1053  1357 W AsyncOperation: OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-24 02:35:42.836  1290  1372 E constellation: java.io.IOException: AUTHENTICATION_FAILED
+12-24 02:35:43.204  1053  3058 I NearbyDiscovery: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-24 02:35:43.530  1290  2861 E PhenotypeFlagCommitter: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-24 02:35:43.533  1053  1329 W AsyncOperation: OperationException[Status{statusCode=unknown status code: 29503, resolution=null}]
+12-24 02:35:44.202  1290  2565 W GCM-GMS : Failed to get registration: java.io.IOException: AUTHENTICATION_FAILED
+12-24 02:35:44.312  1053  3058 I NearbyDiscovery: java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-24 02:35:44.315  1053  2889 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:44.760  1053  1546 W SemanticLocation: java.util.concurrent.TimeoutException: Waited 5000 milliseconds (plus 1 milliseconds, 340910 nanoseconds delay) for dlnx@de52295[status=PENDING, info=[function=[bzrs@f574faa]]]
+12-24 02:35:44.918  1094  1120 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+12-24 02:35:45.112  1053  2889 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:46.297  1290  2565 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:46.398  1053  2891 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:46.431  1053  2891 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:46.446  1053  1857 E bwel    : java.util.concurrent.TimeoutException: Timed out waiting for Task
+12-24 02:35:46.514  1290  2565 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:46.894  1053  3098 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:47.026  1290  1352 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:47.293  1290  1352 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:47.423  1053  3147 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:47.505  1053  3147 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:47.593  1053  3098 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:48.029  1290  3949 W Conscrypt: Could not set socket write timeout: java.net.SocketException: Socket closed
+12-24 02:35:48.058  3729  3749 W err     : java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.sync.syncadapter.DocsSyncAdapterService does not exist in com.google.android.apps.docs
+12-24 02:35:48.058  3729  3749 W err     : 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-24 02:35:48.058  3729  3749 W err     : 	at android.os.Parcel.createException(Parcel.java:2995)
+12-24 02:35:48.058  3729  3749 W err     : 	at android.os.Parcel.readException(Parcel.java:2978)
+12-24 02:35:48.058  3729  3749 W err     : 	at android.os.Parcel.readException(Parcel.java:2920)
+12-24 02:35:48.058  3729  3749 W err     : Caused by: android.os.RemoteException: Remote stack trace:
+12-24 02:35:48.058  3729  3749 W err     : java.lang.IllegalArgumentException: Component class com.google.android.apps.docs.sync.syncadapter.DocsSyncAdapterService does not exist in com.google.android.apps.docs
+12-24 02:35:48.058  3729  3749 W err     : 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3015)
+12-24 02:35:48.058  3729  3749 W err     : 	at android.os.Parcel.createException(Parcel.java:2995)
