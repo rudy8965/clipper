@@ -99,15 +99,13 @@ fun Layar(vm: VsModel) {
 fun Kepala(tab: Int, vm: VsModel) {
     Column(Modifier.fillMaxWidth().background(Color(0xFF1A1D28)).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Text("VoiceStudio Arga", color = JINGGA, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(listOf("1. Tempel naskah", "2. Suara tiap tokoh", "3. Hasil")[tab], color = TEKS, fontSize = 17.sp, modifier = Modifier.weight(1f))
-            val (t, w) = when {
-                vm.galatMesin != null -> "mesin gagal" to MERAH
-                !vm.mesinSiap -> "menyiapkan mesin..." to REDUP
-                else -> "offline · gratis · ${vm.naratorTersedia.size} suara" to HIJAU
-            }
-            Text(t, color = w, fontSize = 13.sp, modifier = Modifier.testTag("status_mesin"))
+        Text(listOf("1. Tempel naskah", "2. Suara tiap tokoh", "3. Hasil")[tab], color = TEKS, fontSize = 17.sp)
+        val (t, w) = when {
+            vm.galatMesin != null -> "mesin gagal" to MERAH
+            !vm.mesinSiap -> "menyiapkan mesin..." to REDUP
+            else -> "offline · gratis · ${vm.naratorTersedia.size} suara" to HIJAU
         }
+        Text(t, color = w, fontSize = 13.sp, modifier = Modifier.testTag("status_mesin"))
     }
 }
 

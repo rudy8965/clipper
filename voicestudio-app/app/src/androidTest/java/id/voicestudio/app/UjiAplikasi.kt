@@ -127,7 +127,7 @@ class UjiAplikasi {
         assertEquals(listOf("Narator", "Arga", "Abah", "Abah", "Bunda", "Bunda", "Kak Nayla"), vm.kalimat.map { it.tokoh })
         layar("2_naskah")
 
-        compose.onNodeWithTag("lanjut").performClick()
+        compose.onNodeWithTag("lanjut").performScrollTo().performClick()
         compose.waitForIdle()
         layar("3_suara")
         // pilih F3 untuk Bunda lewat daftar semua narator
