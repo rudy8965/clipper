@@ -1,0 +1,27 @@
+mesin dimuat 2957 ms, 44100 Hz, narator: [F1, F2, F3, F4, F5, M1, M2, M3, M4, M5]
+narator F1: 5.93 dtk suara, rms 0.053, puncak 0.36, dibuat 4.4 dtk
+narator F2: 5.62 dtk suara, rms 0.044, puncak 0.34, dibuat 3.0 dtk
+narator F3: 6.10 dtk suara, rms 0.053, puncak 0.48, dibuat 4.8 dtk
+narator F4: 5.19 dtk suara, rms 0.054, puncak 0.33, dibuat 5.2 dtk
+narator F5: 5.76 dtk suara, rms 0.053, puncak 0.25, dibuat 4.1 dtk
+narator M1: 5.93 dtk suara, rms 0.046, puncak 0.41, dibuat 3.3 dtk
+narator M2: 5.82 dtk suara, rms 0.054, puncak 0.56, dibuat 3.4 dtk
+narator M3: 5.07 dtk suara, rms 0.060, puncak 0.51, dibuat 3.0 dtk
+narator M4: 5.60 dtk suara, rms 0.051, puncak 0.26, dibuat 3.4 dtk
+narator M5: 5.92 dtk suara, rms 0.052, puncak 0.37, dibuat 2.7 dtk
+kecepatan 0.8x 7.269342403628118 dtk, 1.3x 4.4734467120181405 dtk
+kualitas halus 16 langkah: 1.831 dtk
+mesin siap 3305 ms, narator [F1, F2, F3, F4, F5, M1, M2, M3, M4, M5], 44100 Hz
+kalimat: Narator: Malam itu, rumah Arga sangat sepi. | Arga: Bah, game ini buatan Abah waktu umur 12? | Abah: [whispers] Itu rahasia, Ga. | Abah: Jangan bilang Bunda. | Bunda: Arga! | Bunda: Sudah jam 10.30, tidur! | Kak Nayla: Nyawamu tinggal 3, lho.
+contoh diputar: contoh:M2
+selesai 7 kalimat dalam 15.272 dtk, gabungan 18.989773242630385 dtk
+7 kalimat jadi dalam 15.52 dtk; gabungan 18.989773242630385 dtk
+tersimpan Download/VoiceStudio/vo_20261228_181453.m4a 310705 byte
+tersimpan: Download/VoiceStudio/vo_20261228_181453.m4a
+tersimpan Download/VoiceStudio/vo_20261228_181459.wav 1674942 byte
+tersimpan: Download/VoiceStudio/vo_20261228_181459.wav
+tersimpan Download/VoiceStudio/vo_20261228_181459.zip 1619452 byte
+tersimpan: Download/VoiceStudio/vo_20261228_181459.zip
+di Download/VoiceStudio: [vo_20261228_181453.m4a, vo_20261228_181459.wav, vo_20261228_181459.zip]
+m4a 310705 byte, 18.970702 dtk
+isi zip: [01_Narator.wav, 02_Arga.wav, 03_Abah.wav, 04_Abah.wav, 05_Bunda.wav, 06_Bunda.wav, 07_Kak_Nayla.wav, gabungan.wav, subtitle.srt, waktu.csv, naskah.txt]
