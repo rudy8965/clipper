@@ -26,7 +26,7 @@ class Gaya(val ttl: FloatArray, val ttlBentuk: LongArray, val dp: FloatArray, va
 
 /**
  * Mesin VoiceStudio (Supertonic 3) yang jalan di HP lewat ONNX Runtime, tanpa internet.
- * Isi model ada di assets/supertonic: onnx/*.onnx, onnx/tts.json, onnx/unicode_indexer.json, voice_styles/*.json.
+ * Isi model ada di assets/supertonic: folder onnx (berkas model, tts.json, unicode_indexer.json) dan folder voice_styles (satu json per narator).
  * Alur sama dengan contoh resmi Helper.java: durasi -> penyandi teks -> penghalus derau (beberapa langkah) -> vocoder.
  */
 class Mesin private constructor(

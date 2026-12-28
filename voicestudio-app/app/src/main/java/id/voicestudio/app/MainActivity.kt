@@ -167,6 +167,7 @@ fun LayarNaskah(vm: VsModel, lanjut: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LayarSuara(vm: VsModel, buat: () -> Unit) {
     var pilihUntuk by remember { mutableStateOf<String?>(null) }

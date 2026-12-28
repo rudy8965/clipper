@@ -56,13 +56,13 @@ object M4a {
                     }
                     out >= 0 -> {
                         val ob = codec.getOutputBuffer(out)!!
-                        if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) info.size = 0
+                        if ((info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) info.size = 0
                         if (info.size > 0 && muxMulai) {
                             ob.position(info.offset); ob.limit(info.offset + info.size)
                             muxer.writeSampleData(jalur, ob, info)
                         }
                         codec.releaseOutputBuffer(out, false)
-                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                        if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break
                     }
                 }
             }
