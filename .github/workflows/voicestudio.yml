@@ -1,0 +1,174 @@
+name: VoiceStudio APK (uji lalu rakit)
+
+on:
+  push:
+    branches: [claude/aplikasi-voicestudio]
+    paths: ["voicestudio-app/**", ".github/workflows/voicestudio.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voicestudio
+  cancel-in-progress: true
+
+env:
+  MODEL_REPO: supertone-oss-archive/supertonic-3
+  MODEL_REV: aafc6e32416a594460b32413efc49d7fe4ce6d46
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Simpanan model
+        id: simpan
+        uses: actions/cache@v4
+        with:
+          path: model
+          key: supertonic3-${{ env.MODEL_REV }}-v1
+      - name: Unduh model VoiceStudio (Supertonic 3)
+        if: steps.simpan.outputs.cache-hit != 'true'
+        run: |
+          python3 -m pip install -q huggingface_hub
+          python3 - <<'PY'
+          import os
+          from huggingface_hub import snapshot_download
+          snapshot_download(os.environ["MODEL_REPO"], revision=os.environ["MODEL_REV"], local_dir="model")
+          PY
+          rm -rf model/.cache
+      - name: Isi model
+        run: |
+          find model -type f -printf '%10s  %p\n' | sort -k2
+          du -sh model
+          ls model/voice_styles
+          test -f model/onnx/vector_estimator.onnx
+
+  uji:
+    needs: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: model
+          key: supertonic3-${{ env.MODEL_REV }}-v1
+          fail-on-cache-miss: true
+      - name: Masukkan model ke aplikasi
+        run: |
+          A=voicestudio-app/app/src/main/assets/supertonic
+          mkdir -p $A
+          cp -r model/onnx model/voice_styles $A/
+          cp model/LICENSE* $A/ 2>/dev/null || true
+          du -sh $A
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Aktifkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Kosongkan ruang
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules || true
+      - name: Uji unit (naskah, angka, audio, narator)
+        run: gradle -p voicestudio-app testDebugUnitTest --stacktrace
+      - name: Rakit APK uji
+        run: |
+          gradle -p voicestudio-app assembleDebug assembleDebugAndroidTest --stacktrace
+          ls -la voicestudio-app/app/build/outputs/apk/debug/
+      - name: Jalankan uji di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          cores: 4
+          ram-size: 6144M
+          heap-size: 1024M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r voicestudio-app/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r voicestudio-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb logcat -c || true
+            timeout 90m adb shell am instrument -w -r id.voicestudio.app.test/androidx.test.runner.AndroidJUnitRunner | tee keluaran-uji.txt || true
+            mkdir -p laporan && adb pull /sdcard/Android/data/id.voicestudio.app/files/layar laporan/ || true
+            adb pull /sdcard/Android/data/id.voicestudio.app/files/contoh laporan/ || true
+            adb logcat -d > laporan/logcat.txt || true
+      - name: Ringkasan
+        if: always()
+        run: |
+          mkdir -p laporan
+          cp keluaran-uji.txt laporan/ || true
+          grep -h -E "VOICESTUDIO_UJI|VOICESTUDIO" laporan/logcat.txt | sed 's/.*VOICESTUDIO[_A-Z]*: //' > laporan/ringkasan.txt || true
+          grep -E "AndroidRuntime|FATAL|Exception|Error" laporan/logcat.txt | grep -i -E "voicestudio|onnx|ort|AndroidRuntime" | head -120 > laporan/galat.txt || true
+          { echo '```'; cat laporan/ringkasan.txt; tail -40 keluaran-uji.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+          grep -q "^OK (" keluaran-uji.txt && echo "LULUS" > laporan/status.txt || echo "GAGAL" > laporan/status.txt
+          cat laporan/status.txt
+      - name: Simpan laporan ke cabang hasil uji
+        if: always()
+        run: |
+          rm -f laporan/logcat.txt
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd laporan
+          git init -q -b hasil && git add -A && git commit -q -m "Laporan uji VoiceStudio ${GITHUB_SHA::7} [skip ci]"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" hasil:claude/aplikasi-voicestudio-hasil-uji
+      - name: Gagal kalau uji gagal
+        run: grep -q LULUS laporan/status.txt
+
+  apk:
+    needs: uji
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: model
+          key: supertonic3-${{ env.MODEL_REV }}-v1
+          fail-on-cache-miss: true
+      - name: Masukkan model ke aplikasi
+        run: |
+          A=voicestudio-app/app/src/main/assets/supertonic
+          mkdir -p $A
+          cp -r model/onnx model/voice_styles $A/
+          cp model/LICENSE* $A/ 2>/dev/null || true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      # kunci tanda tangan uji yang sama di setiap rakitan, supaya versi baru bisa dipasang di atas versi lama
+      - name: Kunci uji
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: voicestudio-kunci-uji-v1
+      - name: Rakit APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle -p voicestudio-app assembleRelease --stacktrace
+      - name: Beri nama
+        run: |
+          mkdir -p keluar
+          cp voicestudio-app/app/build/outputs/apk/release/*.apk keluar/voicestudio-arga.apk
+          ls -la keluar
+      - name: Terbitkan APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete voicestudio-uji -y --cleanup-tag || true
+          gh release create voicestudio-uji keluar/voicestudio-arga.apk --prerelease --target "$GITHUB_SHA" \
+            --title "VoiceStudio Arga 0.1.${{ github.run_number }}" \
+            --notes "Aplikasi VO offline dengan 10 suara VoiceStudio (Supertonic 3, lisensi model OpenRAIL-M). Sudah lulus uji emulator. Pasang manual (izinkan instal dari sumber tidak dikenal)."
