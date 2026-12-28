@@ -67,7 +67,7 @@ class VsModel(app: Application) : AndroidViewModel(app) {
     private val folderHasil get() = File(ctx.filesDir, "hasil")
 
     init {
-        setNaskah(naskah)
+        ubahNaskah(naskah)
         viewModelScope.launch {
             val awal = System.currentTimeMillis()
             try {
@@ -84,7 +84,7 @@ class VsModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setNaskah(t: String) {
+    fun ubahNaskah(t: String) {
         naskah = t
         prefs.edit().putString("naskah", t).apply()
         val h = PemecahNaskah.pecah(t)

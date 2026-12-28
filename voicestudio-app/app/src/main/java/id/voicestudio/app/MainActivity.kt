@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun terimaTeks(i: Intent?) {
-        if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.let { vm.setNaskah(it) }
+        if (i?.action == Intent.ACTION_SEND) i.getStringExtra(Intent.EXTRA_TEXT)?.let { vm.ubahNaskah(it) }
     }
 }
 
@@ -143,7 +143,7 @@ fun TombolPutar(aktif: Boolean, sedang: Boolean = false, besar: Boolean = true, 
 fun LayarNaskah(vm: VsModel, lanjut: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
-            value = vm.naskah, onValueChange = { vm.setNaskah(it) },
+            value = vm.naskah, onValueChange = { vm.ubahNaskah(it) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 280.dp).testTag("naskah"),
             placeholder = { Text("Narator: Malam itu rumah sangat sepi.\nArga: Bah, game ini buatan Abah?\nAbah: Itu rahasia, Ga.", color = REDUP) },
             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = KARTU, unfocusedContainerColor = KARTU, focusedTextColor = TEKS, unfocusedTextColor = TEKS),
@@ -161,7 +161,7 @@ fun LayarNaskah(vm: VsModel, lanjut: () -> Unit) {
             }
         }
         if (vm.naskah.isNotEmpty()) {
-            TextButton(onClick = { vm.setNaskah("") }) { Text("Kosongkan naskah", color = REDUP) }
+            TextButton(onClick = { vm.ubahNaskah("") }) { Text("Kosongkan naskah", color = REDUP) }
         }
         TombolBesar("Lanjut pilih suara", aktif = vm.kalimat.isNotEmpty(), tag = "lanjut", onClick = lanjut)
     }
